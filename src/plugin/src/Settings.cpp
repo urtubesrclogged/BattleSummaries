@@ -115,6 +115,8 @@ namespace BSM::Settings
 		else if (a_path == "summary.mention_bystanders") set(g_data.mentionBystanders);
 		else if (a_path == "summary.fight_as_team") set(g_data.fightAsTeam);
 		else if (a_path == "summary.show_numbers") set(g_data.showNumbers);
+		else if (a_path == "summary.shouts") set(g_data.showShouts);
+		else if (a_path == "summary.most_used") set(g_data.showMostUsed);
 		else if (a_path == "memory.remember_battles") set(g_data.rememberEvent);
 		else if (a_path == "mods.injuries") set(g_data.injuries);
 		else if (a_path == "mods.dismemberment") set(g_data.dismemberment);
@@ -161,6 +163,8 @@ namespace BSM::Settings
 			d.showNumbers = ini.GetBoolValue("Summary", "bShowNumbers", d.showNumbers);
 			d.ignoreFriendlyFire = ini.GetBoolValue("Summary", "bIgnoreFriendlyFire", d.ignoreFriendlyFire);
 			d.fightAsTeam = ini.GetBoolValue("Summary", "bFollowersFightAsTeam", d.fightAsTeam);
+			d.showShouts = ini.GetBoolValue("Summary", "bShowShouts", d.showShouts);
+			d.showMostUsed = ini.GetBoolValue("Summary", "bShowMostUsed", d.showMostUsed);
 			d.maxOthers = static_cast<int>(ini.GetLongValue("Summary", "iMaxCompanionLines", d.maxOthers));
 			d.maxEffects = static_cast<int>(ini.GetLongValue("Summary", "iMaxEffectsPerList", d.maxEffects));
 
@@ -207,7 +211,8 @@ namespace BSM::Settings
 		SetVerbose(d.verbose);
 		ResolveInjurySources(d.injurySources);
 		LoadText(true);
-		SKSE::log::info("Settings: injuries {} ({} keywords), dismemberment {}", d.injuries, d.injuryKeywords.size(), d.dismemberment);
+		SKSE::log::info("Settings: injuries {} ({} keywords), dismemberment {}, shouts {}, most used {}", d.injuries, d.injuryKeywords.size(), d.dismemberment,
+			d.showShouts, d.showMostUsed);
 		SKSE::log::info("Settings: enabled {}, near death below {:.0f}%, end grace {}s, merge gap {}s, summary for {} game hours, numbers {}, remember {}",
 			d.enabled, d.nearDeathPct * 100.0f, d.endGraceSeconds, d.mergeGapSeconds, d.summaryGameHours, d.showNumbers, d.rememberEvent);
 	}

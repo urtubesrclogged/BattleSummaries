@@ -279,6 +279,29 @@ namespace BSM
 		it->lastAt = a_now;
 	}
 
+	namespace
+	{
+		// one more use of a_name, unless it is the same use reported again within a_same seconds
+		void CountUse(std::vector<ItemUse>& a_list, const std::string& a_name, double a_now, double a_same)
+		{
+			auto it = std::ranges::find_if(a_list, [&](const ItemUse& u) { return u.name == a_name; });
+			if (it == a_list.end()) it = a_list.insert(a_list.end(), { a_name, 0, -1.0e9 });
+			if (a_now - it->lastAt > a_same) ++it->count;
+			it->lastAt = a_now;
+		}
+	}
+
+	void Battle::Shouted(ActorId a_id, const std::string& a_shout, double a_now)
+	{
+		if (auto* p = Find(a_id); p && !a_shout.empty()) CountUse(p->shouts, a_shout, a_now, 0.5);
+	}
+
+	void Battle::Used(ActorId a_id, const std::string& a_name, bool a_spell, double a_now)
+	{
+		// a sweep that struck two, or an enchanted blade's hit reported twice, is one blow
+		if (auto* p = Find(a_id); p && !a_name.empty()) CountUse(a_spell ? p->spells : p->weapons, a_name, a_now, a_spell ? 0.25 : 0.15);
+	}
+
 	void Battle::Armed(ActorId a_id)
 	{
 		if (auto* p = Find(a_id)) p->armed = true;

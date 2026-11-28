@@ -150,6 +150,13 @@ namespace BSM
 		std::vector<InjuryNote> injuries;
 		std::vector<ItemUse>    potions;  // drunk in this battle
 		std::vector<ItemUse>    poisons;  // put on a weapon and landed on a foe
+		// Shouts used in it ("Unrelenting Force" x3), anyone's: BlackAures's request, a character whose Thu'um is their story.
+		std::vector<ItemUse>    shouts;
+		// The player's side: what each blow that landed was struck with, and each spell cast, by name and how often. A swing
+		// that missed is not counted: the game reports hits, not swings. BlackAures's request: followers mixed up who had
+		// used which weapon and spell.
+		std::vector<ItemUse>    weapons;
+		std::vector<ItemUse>    spells;
 
 		// Fought the player's side directly (traded a blow, a kill or a hostile spell with one of them)...
 		// seen with a weapon, spell or fists raised during the battle
@@ -254,6 +261,9 @@ namespace BSM
 		void Armed(ActorId a_id);
 		// a potion (or poison) taking hold; the several effects of one potion, arriving together, are one use
 		void UsedItem(ActorId a_id, const std::string& a_name, bool a_poison, double a_now);
+		void Shouted(ActorId a_id, const std::string& a_shout, double a_now);
+		// a_spell: a spell cast; else a blow that landed, struck with this weapon (one swing that struck two is one use)
+		void Used(ActorId a_id, const std::string& a_name, bool a_spell, double a_now);
 		[[nodiscard]] bool Fought(const Participant& a_p) const;  // did anything hostile in this battle
 		// Something in this battle reached them: a blow, a death, or a harmful effect that took hold (an aura is none).
 		[[nodiscard]] bool Touched(const Participant& a_p) const;

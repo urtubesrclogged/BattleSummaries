@@ -2,7 +2,7 @@
 # BattleSummaries.ini; a change takes effect when the next battle begins or a save is loaded.
 plugin:
   name: BattleSummaries
-  version: "1.6.0"
+  version: "1.6.1"
   description: "Gives NPCs a factual summary of each battle near the player, in place of the raw combat events."
 
 schema:
@@ -33,6 +33,20 @@ schema:
       type: "bool"
       description: "Those who fought on your side are told they fought as one party and to read the results that way, not to belittle each other or themselves over who did the most. Off: the results are theirs to take as they will, rivalry and shame included."
       defaultValue: true
+      category: "Summary"
+
+    - name: "Shouts used"
+      path: "summary.shouts"
+      type: "bool"
+      description: "Tell the shouts used in the battle and who used each one, the enemies' included. Told to everyone who was there; one who never saw the shouter is told \"an unseen attacker\"."
+      defaultValue: true
+      category: "Summary"
+
+    - name: "Most used weapon and spell"
+      path: "summary.most_used"
+      type: "bool"
+      description: "Tell each party member's most used weapon (by the blows that landed) and spell (by the times cast), so followers don't mix up who used what."
+      defaultValue: false
       category: "Summary"
 
     - name: "Show damage numbers"

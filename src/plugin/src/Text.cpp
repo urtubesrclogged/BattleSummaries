@@ -174,6 +174,17 @@ namespace BSM::Text
 			{ "Items", "other.poison", "used a poison", "" },
 			{ "Items", "other.poisons", "used {count} poisons", "" },
 
+			{ "Shouts", "shouts.line", "Shouts used: {shouts}.", "anyone's, by whom: {shouts} reads \"Kaira: Unrelenting Force x3 and Fire Breath; the Dragon: Fire Breath x2\"" },
+			{ "Shouts", "shouts.by", "{name}: {shouts}", "one shouter's part of shouts.line" },
+
+			{ "MostUsed", "used.line", "{name} {used}.", "the party's most used weapon and spell (off by default): {used} reads \"fought mostly with Steel Greatsword and mostly cast Healing Hands\"" },
+			{ "MostUsed", "used.weapon", "fought mostly with {weapon}", "by the blows that landed; also a bit of a companion's line" },
+			{ "MostUsed", "used.spell", "mostly cast {spell}", "by the times cast" },
+			{ "MostUsed", "used.blow", "{name} (1 blow)", "with the numbers on" },
+			{ "MostUsed", "used.blows", "{name} ({count} blows)", "" },
+			{ "MostUsed", "used.cast", "{name} (once)", "" },
+			{ "MostUsed", "used.casts", "{name} ({count} times)", "" },
+
 			{ "Injuries", "injury.carried", "{name} went into this fight already carrying: {injuries}.", "" },
 			{ "Injuries", "injury.new", "{name} was injured in this fight and still carries it: {injuries}.", "" },
 			{ "Injuries", "injury.memory", "{name} came out of it injured: {injuries}.", "for the remembered paragraph" },

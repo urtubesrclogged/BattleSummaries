@@ -1313,6 +1313,81 @@ namespace
 		Check(Has(dave, "Dave 2 (Sven and Hjoromir, 1 unseen)") && !Has(dave, "Nobody saw"), "the player knows both, and which one was unseen", dave);
 	}
 
+	// BlackAures: the shouts used and who used each, told to everyone there; each of the party's most used weapon and spell
+	void TestShoutsAndMostUsed()
+	{
+		constexpr ActorId kDragon = 0xFF000E60;
+		Battle b;
+		b.startedAt = 0;
+		b.trackSight = true;
+		b.Join(Info(kHero, "Kaira", Side::kPlayer, 300));
+		b.Join(Info(kLydia, "Lydia", Side::kPlayer, 300));
+		b.Join(Info(kDragon, "Dragon", Side::kEnemy, 2000));
+		b.Saw(kDragon, kHero, 0);
+		b.Saw(kDragon, kLydia, 0);
+		b.Shouted(kHero, "Unrelenting Force", 1);
+		b.Shouted(kHero, "Unrelenting Force", 1.2);  // the same shout reported twice
+		b.Shouted(kHero, "Unrelenting Force", 20);
+		b.Shouted(kHero, "Fire Breath", 40);
+		b.Shouted(kDragon, "Fire Breath", 5);
+		b.Shouted(kDragon, "Fire Breath", 30);
+		b.Used(kHero, "Glass Rapier", false, 3);
+		b.Used(kHero, "Glass Rapier", false, 3.05);  // one sweep, two struck
+		for (const double t : { 2.0, 4.0, 6.0 }) b.Used(kLydia, "Steel Greatsword", false, t);
+		b.Used(kLydia, "Iron Dagger", false, 8);
+		b.Used(kLydia, "Healing Hands", true, 10);
+		b.Damage(kDragon, kHero, 500, 0.7f, 3);
+		b.Damage(kDragon, kLydia, 500, 0.45f, 6);
+		b.Damage(kLydia, kDragon, 100, 0.6f, 5);
+		b.endedAt = 50;
+
+		const auto lydia = SummaryText(BuildSummary(b, kLydia, "Lydia", {}));
+		Check(Has(lydia, "Shouts used: Kaira: Unrelenting Force x2 and Fire Breath; Dragon: Fire Breath x2.") && !Has(lydia, "mostly"),
+			"the shouts, anyone's, by whom; the most used is off by default", lydia);
+		const auto dragon = SummaryText(BuildSummary(b, kDragon, "Dragon", {}));
+		Check(Has(dragon, "Shouts used: Kaira:"), "told to the enemy who was there too", dragon);
+		const auto witness = SummaryText(BuildSummary(b, 0xFF000E61, "Hulda", {}));
+		Check(Has(witness, "Shouts used: an unseen attacker: Unrelenting Force x2 and Fire Breath; Dragon: Fire Breath x2.") && !Has(witness, "Kaira"),
+			"one who never saw the shouter: an unseen attacker, as everywhere", witness);
+		Check(!Has(BuildMemory(b, {}), "Shouts"), "not in the remembered event", BuildMemory(b, {}));
+		NarrativeOptions off;
+		off.showShouts = false;
+		Check(!Has(SummaryText(BuildSummary(b, kLydia, "Lydia", off)), "Shouts"), "switched off", SummaryText(BuildSummary(b, kLydia, "Lydia", off)));
+
+		NarrativeOptions most;
+		most.showMostUsed = true;
+		const auto lydiaMost = SummaryText(BuildSummary(b, kLydia, "Lydia", most));
+		Check(Has(lydiaMost, "Lydia fought mostly with Steel Greatsword and mostly cast Healing Hands.") && Has(lydiaMost, "fought mostly with Glass Rapier"),
+			"the most used weapon and spell: their own, and a companion's", lydiaMost);
+		const auto dragonMost = SummaryText(BuildSummary(b, kDragon, "Dragon", most));
+		Check(!Has(dragonMost, "mostly"), "the party's only", dragonMost);
+		most.showNumbers = true;
+		const auto lydiaNumbers = SummaryText(BuildSummary(b, kLydia, "Lydia", most));
+		Check(Has(lydiaNumbers, "Steel Greatsword (3 blows)") && Has(lydiaNumbers, "Healing Hands (once)") && Has(lydiaNumbers, "Glass Rapier (1 blow)"),
+			"how often, with the numbers on; one sweep that struck two is one blow", lydiaNumbers);
+	}
+
+	// One outside the party who healed one of it at death's door, never having seen them, is not told their name.
+	void TestUnseenHealed()
+	{
+		constexpr ActorId kNeloth = 0xFF000E70;
+		Battle b;
+		b.startedAt = 0;
+		b.trackSight = true;
+		b.Join(Info(kHero, "Kaira", Side::kPlayer, 200));
+		b.Join(Info(kBandit1, "Bandit", Side::kEnemy, 100));
+		b.Join(Info(kNeloth, "Neloth", Side::kOther, 400));
+		b.Saw(kBandit1, kHero, 0);
+		b.Damage(kHero, kBandit1, 180, 0.1f, 2);
+		b.Heal(kHero, kNeloth, 120, "Healing Hands", 3);
+		b.Damage(kBandit1, kNeloth, 100, 0.0f, 4);
+		b.Death(kBandit1, kNeloth, 4);
+		b.endedAt = 10;
+		const auto neloth = SummaryText(BuildSummary(b, kNeloth, "Neloth", {}));
+		Check(!Has(neloth, "Kaira") && Has(neloth, "While an unseen attacker was at death's door, Neloth healed an unseen attacker"),
+			"the one healed is unnamed to one who never saw them", neloth);
+	}
+
 	void TestDuration()
 	{
 		const auto is = [](double a_s, const char* a_want) { Check(DurationText(a_s) == a_want, a_want, DurationText(a_s)); };
@@ -1411,6 +1486,8 @@ int main(int argc, char** argv)
 	TestAlly();
 	TestEnemyOwnSide();
 	TestAllyNoise();
+	TestShoutsAndMostUsed();
+	TestUnseenHealed();
 	TestUnseen();
 	TestDuration();
 	TestEdges();

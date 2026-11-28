@@ -45,7 +45,9 @@ namespace BSM::Tracker
 				kBleedout,  // a went down
 				kEffect,    // magic effect `effect` from b took hold on a
 				kLimb,      // a's body lost a limb (amount 2: the head), as another mod's script answered
-				kSight      // a was struck by b, one of the player's side, and could see them to the degree amount (0: not at all)
+				kSight,     // a was struck by b, one of the player's side, and could see them to the degree amount (0: not at all);
+				            // effect: what b struck with (a weapon, a spell...)
+				kCast       // a cast the spell `effect` (each word of a shout is a spell too)
 			};
 			Type       type;
 			ActorId    a{ 0 };
@@ -74,7 +76,7 @@ namespace BSM::Tracker
 		std::mutex            g_lock;
 		std::optional<Battle> g_current;
 		std::deque<Battle>    g_history;  // newest first
-		std::vector<Report>   g_heldSight;  // sight records that came before their battle (Drain); main thread
+		std::vector<Report>   g_heldSight;  // sight and cast records that came before their battle (Drain); main thread
 		constexpr double      kHoldSight = 1.5;
 
 		struct Extra  // what the tracker knows about a battle beyond the model
@@ -150,6 +152,8 @@ namespace BSM::Tracker
 			o.maxOthers = cfg.maxOthers;
 			o.maxEffects = cfg.maxEffects;
 			o.ignoreFriendlyFire = cfg.ignoreFriendlyFire;
+			o.showShouts = cfg.showShouts;
+			o.showMostUsed = cfg.showMostUsed;
 			return o;
 		}
 		double g_lastBlow{ 0.0 };  // the last damage or death in the battle, or the last moment an enemy was still at it
@@ -689,6 +693,29 @@ namespace BSM::Tracker
 		// ---- working through the reports (caller holds g_lock, main thread) ----
 		bool InBattle(RE::Actor* a_actor) { return g_current && a_actor && g_current->Find(Key(a_actor->GetFormID())) != nullptr; }
 
+		// The shout whose word a_spell is: every shout's words, looked up once (main thread, after the game data loaded).
+		const RE::TESShout* ShoutOf(const RE::SpellItem* a_spell)
+		{
+			static std::unordered_map<RE::FormID, const RE::TESShout*> words;
+			static bool                                               built = false;
+			if (!built) {
+				built = true;
+				std::size_t shouts = 0;
+				if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+					for (const auto* shout : dh->GetFormArray<RE::TESShout>()) {
+						if (!shout) continue;
+						++shouts;
+						for (const auto& v : shout->variations) {
+							if (v.spell) words.emplace(v.spell->GetFormID(), shout);
+						}
+					}
+				}
+				SKSE::log::info("Shouts: {} words of {} shouts known", words.size(), shouts);
+			}
+			const auto it = words.find(a_spell->GetFormID());
+			return it != words.end() ? it->second : nullptr;
+		}
+
 		// A newcomer belongs to the battle when they are on the player's side, or the one they are fighting is on the
 		// player's side or has fought the player's side in this battle. Bystanders' quarrels with each other (a hunter and
 		// his deer, a wolf and a mudcrab) stay out of it.
@@ -772,6 +799,35 @@ namespace BSM::Tracker
 						SKSE::log::debug("sight: {:08X} saw {:08X} strike them at {:.1f}s (level {:.0f})", a_r.a, a_r.b, a_r.at - g_current->startedAt, a_r.amount);
 				} else if (!g_current->SawThem(Key(a_r.a), Key(a_r.b))) {
 					SKSE::log::debug("sight: {:08X} was struck by {:08X} without seeing them, at {:.1f}s", a_r.a, a_r.b, a_r.at - g_current->startedAt);
+				}
+				// the blow's weapon, for the party's most used (a spell's hit is counted as its cast instead)
+				if (auto* weapon = RE::TESForm::LookupByID<RE::TESObjectWEAP>(a_r.effect); weapon && g_current->Find(Key(a_r.b))) {
+					if (const char* n = weapon->GetName(); n && *n) {
+						g_current->Used(Key(a_r.b), n, false, a_r.at);
+						SKSE::log::debug("use: {:08X} struck {:08X} with {}", a_r.b, a_r.a, n);
+					}
+				}
+				return;
+			}
+			if (a_r.type == Report::Type::kCast) {
+				if (!g_current) return;
+				auto*       spell = RE::TESForm::LookupByID<RE::SpellItem>(a_r.effect);
+				const auto* p = g_current->Find(Key(a_r.a));
+				if (!spell || !p) return;
+				const auto type = spell->GetSpellType();
+				if (type == RE::MagicSystem::SpellType::kVoicePower) {
+					// told by the shout's own name ("Unrelenting Force"); a voice power no shout holds, by its own
+					const auto* shout = ShoutOf(spell);
+					const char* n = shout ? shout->GetFullName() : nullptr;
+					if (!n || !*n) n = spell->GetFullName();
+					SKSE::log::debug("shout: {} ({:08X}) shouted '{}' [spell {:08X}, shout {:08X}] at {:.1f}s", p->info.name, a_r.a, n ? n : "", a_r.effect,
+						shout ? shout->GetFormID() : 0, a_r.at - g_current->startedAt);
+					if (n && *n) g_current->Shouted(p->info.id, n, a_r.at);
+				} else if (type == RE::MagicSystem::SpellType::kSpell && p->info.side == Side::kPlayer) {
+					if (const char* n = spell->GetFullName(); n && *n) {
+						g_current->Used(p->info.id, n, true, a_r.at);
+						SKSE::log::debug("use: {} ({:08X}) cast {} [{:08X}]", p->info.name, a_r.a, n, a_r.effect);
+					}
 				}
 				return;
 			}
@@ -935,7 +991,7 @@ namespace BSM::Tracker
 			std::vector<Report> sight;
 			sight.swap(g_heldSight);
 			for (const auto& r : reports) {
-				if (r.type == Report::Type::kSight) sight.push_back(r);
+				if (r.type == Report::Type::kSight || r.type == Report::Type::kCast) sight.push_back(r);
 				else Handle(r);
 			}
 			const double now = Now();
@@ -1152,7 +1208,8 @@ namespace BSM::Tracker
 			RE::BSTEventSink<RE::TESDeathEvent>,
 			RE::BSTEventSink<RE::TESEnterBleedoutEvent>,
 			RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
-			RE::BSTEventSink<RE::TESHitEvent>
+			RE::BSTEventSink<RE::TESHitEvent>,
+			RE::BSTEventSink<RE::TESSpellCastEvent>
 		{
 			static Sink* Get()
 			{
@@ -1193,7 +1250,20 @@ namespace BSM::Tracker
 				if (!by || !struck || !(by->IsPlayerRef() || by->IsPlayerTeammate())) return RE::BSEventNotifyControl::kContinue;
 				Report r{ Report::Type::kSight, struck->GetFormID(), by->GetFormID() };
 				r.amount = static_cast<float>(std::max(0, struck->RequestDetectionLevel(by)));
+				r.effect = a_e->source;
 				Push(r);
+				return RE::BSEventNotifyControl::kContinue;
+			}
+
+			// A spell cast, a shout among them: each of a shout's words is a spell its shouter casts.
+			RE::BSEventNotifyControl ProcessEvent(const RE::TESSpellCastEvent* a_e, RE::BSTEventSource<RE::TESSpellCastEvent>*) override
+			{
+				Perf::Scope timed{ Perf::eventSink };
+				if (a_e && a_e->spell && Id(a_e->object)) {
+					Report r{ Report::Type::kCast, Id(a_e->object) };
+					r.effect = a_e->spell;
+					Push(r);
+				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
 
@@ -1343,6 +1413,7 @@ namespace BSM::Tracker
 		src->AddEventSink<RE::TESEnterBleedoutEvent>(Sink::Get());
 		src->AddEventSink<RE::TESMagicEffectApplyEvent>(Sink::Get());
 		src->AddEventSink<RE::TESHitEvent>(Sink::Get());
+		src->AddEventSink<RE::TESSpellCastEvent>(Sink::Get());
 
 		// HandleHealthDamage is vfunc 0x104 on SE/AE and 0x106 on VR (CommonLibVR's Actor.h: VR's table gains two slots
 		// before it).

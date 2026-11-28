@@ -368,7 +368,7 @@ namespace BSM
 			for (const auto& [healer, h] : a_p.healFrom) {
 				if (healer == 0 || healer == a_p.info.id || h.whileCritical < 0.15f * a_p.info.maxHealth) continue;
 				r.deeds.push_back(Cap(F("rescue.healed_while",
-					{ { "name", a_p.info.name },
+					{ { "name", Shown(a_p) },
 						{ "state", T(a_p.downs > 0 ? "rescue.state_down" : "rescue.state_deaths_door") },
 						{ "healer", NameOf(a_b, healer) },
 						{ "with", h.source.empty() ? std::string() : " " + F("heal.with", { { "source", h.source } }) },
@@ -632,6 +632,49 @@ namespace BSM
 			else if (n > 1) a_bits.push_back(F("other.poisons", { { "count", N(n) } }));
 		}
 
+		// the one used most often (the first used, on a tie); null when nothing was
+		const ItemUse* Most(const std::vector<ItemUse>& a_items)
+		{
+			const ItemUse* top = nullptr;
+			for (const auto& u : a_items) {
+				if (u.count > 0 && (!top || u.count > top->count)) top = &u;
+			}
+			return top;
+		}
+
+		// One of the party's most used weapon and spell, as bits ("fought mostly with Steel Greatsword", "mostly cast
+		// Healing Hands"), how often only with the numbers on. BlackAures: followers mixed up who had used what.
+		std::vector<std::string> MostUsed(const Battle& a_b, const Participant& a_p, const NarrativeOptions& a_opt)
+		{
+			std::vector<std::string> out;
+			if (!a_opt.showMostUsed || a_p.info.summon || a_b.EffectiveSide(a_p) != Side::kPlayer) return out;
+			const auto told = [&](const ItemUse& a_u, const char* a_once, const char* a_many) {
+				if (!a_opt.showNumbers) return a_u.name;
+				return a_u.count == 1 ? F(a_once, { { "name", a_u.name } }) : F(a_many, { { "name", a_u.name }, { "count", N(a_u.count) } });
+			};
+			if (const auto* w = Most(a_p.weapons)) out.push_back(F("used.weapon", { { "weapon", told(*w, "used.blow", "used.blows") } }));
+			if (const auto* s = Most(a_p.spells)) out.push_back(F("used.spell", { { "spell", told(*s, "used.cast", "used.casts") } }));
+			return out;
+		}
+
+		// "Shouts used: Kaira: Unrelenting Force x3 and Fire Breath; the Dragon: Fire Breath x2." Anyone's, by whom (an
+		// unseen shouter unnamed, as everywhere). BlackAures: a character whose Thu'um is their story.
+		std::string Shouts(const Battle& a_b)
+		{
+			std::vector<const Participant*> who;
+			for (const auto& p : a_b.participants) {
+				if (!p.shouts.empty() && a_b.Involved(p)) who.push_back(&p);
+			}
+			std::ranges::stable_partition(who, [](const Participant* p) { return p->info.isPlayer; });  // the player first
+			std::string list;
+			for (const auto* p : who) {
+				const auto shouts = ItemList(p->shouts);
+				if (shouts.empty()) continue;
+				list += (list.empty() ? "" : "; ") + F("shouts.by", { { "name", NameOf(a_b, p->info.id) }, { "shouts", shouts } });
+			}
+			return list.empty() ? std::string() : F("shouts.line", { { "shouts", list } });
+		}
+
 		int EnemyKills(const Battle& a_b, const Participant& a_p, Side a_foes, std::vector<const Participant*>* a_out = nullptr, int* a_bySummons = nullptr,
 			std::vector<const Participant*>* a_summons = nullptr, bool a_summonedVictims = false)
 		{
@@ -719,6 +762,7 @@ namespace BSM
 				if (const auto items = ItemList(a_p.potions, &cnt); cnt > 0) out.push_back(F(cnt == 1 ? "items.potion" : "items.potions", { { "name", n }, { "count", N(cnt) }, { "items", items } }));
 				if (const auto items = ItemList(a_p.poisons, &cnt); cnt > 0) out.push_back(F(cnt == 1 ? "items.poison" : "items.poisons", { { "name", n }, { "count", N(cnt) }, { "items", items } }));
 			}
+			if (const auto used = MostUsed(a_b, a_p, a_opt); !used.empty()) out.push_back(F("used.line", { { "name", n }, { "used", JoinList(used) } }));
 			if (const auto good = Effects(a_b, a_p, false, a_opt.maxEffects); !good.empty()) out.push_back(F("effects.helped", { { "name", n }, { "effects", good } }));
 
 			std::vector<const Participant*> victims, summons;
@@ -765,6 +809,7 @@ namespace BSM
 			} else bits.push_back(T("other.no_danger"));
 			if (const auto hurt = Injuries(a_b, a_p, false, false); !hurt.empty() && !a_p.dead) bits.push_back(F("other.injured", { { "injuries", hurt } }));
 			ItemBits(a_p, bits);
+			for (auto& u : MostUsed(a_b, a_p, a_opt)) bits.push_back(std::move(u));
 			const int kills = EnemyKills(a_b, a_p, foes);
 			bits.push_back(kills == 0 ? T("other.kills_none") : F("other.kills", { { "count", N(kills) } }));
 			std::vector<const Participant*> dispatched;
@@ -1041,6 +1086,10 @@ namespace BSM
 		r.ongoing = a_b.Ongoing();
 		r.name = a_viewerName;
 		r.general = General(a_b, a_opt);
+		// told to all who were there, not filed in the remembered event (General is the remembered event's too)
+		if (a_opt.showShouts) {
+			if (auto s = Shouts(a_b); !s.empty()) r.general.push_back(std::move(s));
+		}
 		// said plainly, so whoever they are talking to is not taken for the one who did it (Delphine, told "an unseen
 		// attacker" killed Sven, blamed the player she was speaking to)
 		if (outsider && AnyHidden(a_b)) r.general.push_back(T("unseen.unknown"));

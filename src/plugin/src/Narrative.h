@@ -17,6 +17,8 @@ namespace BSM
 		// crossfire during a fight) is told as an accident, or left out of the summary altogether. A death by friendly fire
 		// is always told.
 		bool ignoreFriendlyFire{ false };
+		bool showShouts{ true };     // the shouts used, by whom (BlackAures)
+		bool showMostUsed{ false };  // each of the party's most used weapon and spell (BlackAures)
 	};
 
 	struct Summary

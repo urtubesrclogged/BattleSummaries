@@ -26,6 +26,12 @@ for psc in glob.glob(j("src", "papyrus", "BattleSummaries_*.psc")):
 manifest = json.load(open(j("config", "SKSE", "Plugins", "SkyrimNet", "external", layer, "manifest.json"), encoding="utf-8"))
 if manifest["version"] != ver:
     sys.exit(f"the layer manifest says {manifest['version']}, the DLL is {ver}: make them agree")
+# the settings page's manifest states the version too (1.6.1 shipped with it still saying 1.6.0)
+import re as _re
+_page = open(j("config", "SKSE", "Plugins", "SkyrimNet", "config", "plugins", "BattleSummaries", "manifest.yaml"), encoding="utf-8").read()
+_m = _re.search(r'^\s*version:\s*"([^"]*)"', _page, _re.M)
+if not _m or _m.group(1) != ver:
+    sys.exit(f"the settings page manifest says {_m.group(1) if _m else 'no version'}, the DLL is {ver}: make them agree")
 
 files = [(dll, "SKSE/Plugins/BattleSummaries.dll"), (j("config", "SKSE", "Plugins", "BattleSummaries.ini"), "SKSE/Plugins/BattleSummaries.ini")]
 # every phrase with its built-in wording (the build writes it). The player's own BattleSummaries_Text.ini is never shipped.
