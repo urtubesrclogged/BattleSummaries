@@ -39,7 +39,7 @@ schema:
       path: "summary.shouts"
       type: "bool"
       description: "Tell the shouts used in the battle and who used each one, the enemies' included. Told to everyone who was there; one who never saw the shouter is told \"an unseen attacker\"."
-      defaultValue: true
+      defaultValue: false
       category: "Summary"
 
     - name: "Most used weapon and spell"

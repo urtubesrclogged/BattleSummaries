@@ -19,7 +19,7 @@ namespace BSM::Settings
 		bool  fightAsTeam{ true };  // the prompt tells the player's side to read the results as one party; off: rivalry is theirs to play
 		int   maxOthers{ 6 };
 		int   maxEffects{ 6 };
-		bool  showShouts{ true };     // the shouts used in the battle, by whom
+		bool  showShouts{ false };     // the shouts used in the battle, by whom
 		bool  showMostUsed{ false };  // each of the party's most used weapon and spell
 
 		bool  rememberEvent{ true };    // register one persistent SkyrimNet event per significant battle

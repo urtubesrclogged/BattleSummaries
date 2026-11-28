@@ -1341,18 +1341,18 @@ namespace
 		b.Damage(kLydia, kDragon, 100, 0.6f, 5);
 		b.endedAt = 50;
 
-		const auto lydia = SummaryText(BuildSummary(b, kLydia, "Lydia", {}));
+		Check(!Has(SummaryText(BuildSummary(b, kLydia, "Lydia", {})), "Shouts"), "off by default", SummaryText(BuildSummary(b, kLydia, "Lydia", {})));
+		NarrativeOptions on;
+		on.showShouts = true;
+		const auto lydia = SummaryText(BuildSummary(b, kLydia, "Lydia", on));
 		Check(Has(lydia, "Shouts used: Kaira: Unrelenting Force x2 and Fire Breath; Dragon: Fire Breath x2.") && !Has(lydia, "mostly"),
 			"the shouts, anyone's, by whom; the most used is off by default", lydia);
-		const auto dragon = SummaryText(BuildSummary(b, kDragon, "Dragon", {}));
+		const auto dragon = SummaryText(BuildSummary(b, kDragon, "Dragon", on));
 		Check(Has(dragon, "Shouts used: Kaira:"), "told to the enemy who was there too", dragon);
-		const auto witness = SummaryText(BuildSummary(b, 0xFF000E61, "Hulda", {}));
+		const auto witness = SummaryText(BuildSummary(b, 0xFF000E61, "Hulda", on));
 		Check(Has(witness, "Shouts used: an unseen attacker: Unrelenting Force x2 and Fire Breath; Dragon: Fire Breath x2.") && !Has(witness, "Kaira"),
 			"one who never saw the shouter: an unseen attacker, as everywhere", witness);
-		Check(!Has(BuildMemory(b, {}), "Shouts"), "not in the remembered event", BuildMemory(b, {}));
-		NarrativeOptions off;
-		off.showShouts = false;
-		Check(!Has(SummaryText(BuildSummary(b, kLydia, "Lydia", off)), "Shouts"), "switched off", SummaryText(BuildSummary(b, kLydia, "Lydia", off)));
+		Check(!Has(BuildMemory(b, on), "Shouts"), "not in the remembered event", BuildMemory(b, on));
 
 		NarrativeOptions most;
 		most.showMostUsed = true;
