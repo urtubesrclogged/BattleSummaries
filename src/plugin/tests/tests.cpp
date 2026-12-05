@@ -1367,6 +1367,54 @@ namespace
 			"how often, with the numbers on; one sweep that struck two is one blow", lydiaNumbers);
 	}
 
+	// The battle's time on the game clock (whyregister, BlackAures): two real minutes at timescale 20 are 40 game minutes
+	void TestGameTime()
+	{
+		Battle b;
+		b.startedAt = 0;
+		b.Join(Info(kHero, "Kaira", Side::kPlayer, 300));
+		b.Join(Info(kBandit1, "Bandit", Side::kEnemy, 100));
+		b.Damage(kHero, kBandit1, 50, 0.5f, 10);
+		b.endedAt = 120;
+		b.startedGameHours = 100.0f + 13.55f;
+		b.startedClock = 13.55f;  // 1:33 PM
+		b.endedGameHours = 100.0f + 14.25f;
+		b.endedClock = 14.25f;  // 2:15 PM
+
+		const auto game = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
+		Check(Has(game, "A battle was fought from about 1:33 PM to 2:15 PM (about 40 minutes).") && !Has(game, "about 2 minutes"),
+			"on the game clock by default, the length in game time", game);
+		Check(Has(BuildMemory(b, {}), "from about 1:33 PM to 2:15 PM"), "the remembered event the same", BuildMemory(b, {}));
+		NarrativeOptions real;
+		real.gameTime = false;
+		const auto realText = SummaryText(BuildSummary(b, kHero, "Kaira", real));
+		Check(Has(realText, "It lasted about 2 minutes.") && !Has(realText, "PM"), "switched off: the length in real time", realText);
+		Check(Has(BuildMemory(b, real), "It lasted about 2 minutes."), "the remembered event follows the setting", BuildMemory(b, real));
+
+		b.clashes = 2;
+		const auto clashes = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
+		Check(Has(clashes, "in 2 clashes, from about 1:33 PM to 2:15 PM (about 40 minutes)."), "in clashes", clashes);
+		b.clashes = 1;
+
+		b.endedClock = 13.56f;  // within the same game minute
+		b.endedGameHours = 100.0f + 13.56f;
+		const auto quick = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
+		Check(Has(quick, "A battle was fought at about 1:33 PM."), "over within a game minute: one time", quick);
+
+		b.startedClock = 23.75f;  // across midnight, and noon's and midnight's hour as 12
+		b.endedClock = 0.2f;
+		b.startedGameHours = 123.75f;
+		b.endedGameHours = 124.2f;
+		const auto night = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
+		Check(Has(night, "from about 11:45 PM to 12:12 AM (about 25 minutes)"), "across midnight", night);
+		Check(ClockText(12.0f) == "12:00 PM" && ClockText(0.0f) == "12:00 AM" && ClockText(9.08f) == "9:05 AM" && ClockText(23.999f) == "12:00 AM",
+			"the 12-hour clock", ClockText(23.999f));
+
+		b.startedClock = -1.0f;  // not known (a battle from before the update): the real length
+		const auto unknown = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
+		Check(Has(unknown, "It lasted about 2 minutes."), "the game clock not known: the real length", unknown);
+	}
+
 	// One outside the party who healed one of it at death's door, never having seen them, is not told their name.
 	void TestUnseenHealed()
 	{
@@ -1488,6 +1536,7 @@ int main(int argc, char** argv)
 	TestAllyNoise();
 	TestShoutsAndMostUsed();
 	TestUnseenHealed();
+	TestGameTime();
 	TestUnseen();
 	TestDuration();
 	TestEdges();

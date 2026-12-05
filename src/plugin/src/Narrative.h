@@ -19,6 +19,7 @@ namespace BSM
 		bool ignoreFriendlyFire{ false };
 		bool showShouts{ false };     // the shouts used, by whom (BlackAures)
 		bool showMostUsed{ false };  // each of the party's most used weapon and spell (BlackAures)
+		bool gameTime{ true };       // the battle's time on the game clock ("from about 1:33 PM to 2:15 PM"); off: its length in real time
 	};
 
 	struct Summary
@@ -42,6 +43,8 @@ namespace BSM
 	// How long a battle lasted, as told: seconds up to a minute, whole minutes up to five, the nearest five minutes up
 	// to an hour, the nearest half hour beyond ("42 seconds", "3 minutes", "about 25 minutes", "about 1.5 hours").
 	[[nodiscard]] std::string DurationText(double a_seconds);
+	// an hour of the day (0-24) on a 12-hour clock: "1:33 PM"
+	[[nodiscard]] std::string ClockText(float a_hourOfDay);
 
 	// The summary as plain text, for logs and debugging.
 	[[nodiscard]] std::string SummaryText(const Summary& a_summary);

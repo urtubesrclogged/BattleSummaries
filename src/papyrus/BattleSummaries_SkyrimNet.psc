@@ -18,7 +18,7 @@ EndFunction
 ; the ini's value stands.
 Function ReadSettings() Global
 	String c = "Plugin_BattleSummaries"
-	String[] paths = new String[11]
+	String[] paths = new String[12]
 	paths[0] = "summary.ignore_friendly_fire"
 	paths[1] = "summary.show_numbers"
 	paths[2] = "summary.game_hours"
@@ -30,6 +30,7 @@ Function ReadSettings() Global
 	paths[8] = "summary.fight_as_team"
 	paths[9] = "summary.shouts"
 	paths[10] = "summary.most_used"
+	paths[11] = "summary.game_time"
 	Int i = 0
 	While i < paths.Length
 		BattleSummaries_Native.ApplySetting(paths[i], SkyrimNetApi.GetConfigString(c, paths[i], ""))

@@ -17,6 +17,11 @@ namespace BSM::Text
 				"someone not of the party who fought the party's enemies (Neloth at Nchardak, Whiterun's guards at a dragon)" },
 			{ "Battle", "battle.fought_clashes", "A battle was fought{at_place}. It was fought in {count} clashes over {duration}.",
 				"fighting that stopped and started again within the wind-down: a dungeon cleared room by room, enemies arriving in groups" },
+			{ "Battle", "battle.fought_game", "A battle was fought{at_place} from about {start} to {end} ({duration}).",
+				"with the game time setting on: {start} and {end} on the game clock (time.am, time.pm), {duration} in game time" },
+			{ "Battle", "battle.fought_at", "A battle was fought{at_place} at about {time}.", "the game time setting on, and over within a game minute" },
+			{ "Battle", "battle.fought_clashes_game", "A battle was fought{at_place} in {count} clashes, from about {start} to {end} ({duration}).", "" },
+			{ "Battle", "battle.fought_clashes_at", "A battle was fought{at_place} in {count} clashes at about {time}.", "" },
 			{ "Battle", "battle.at", "at {place}", "" },
 			{ "Battle", "battle.wilds", "the wilds of {place}", "open country: {place} is the worldspace, \"Skyrim\"" },
 			{ "Battle", "battle.sides", "{party} fought against {enemies}.", "" },
@@ -30,6 +35,9 @@ namespace BSM::Text
 			{ "Duration", "duration.hour", "about 1 hour", "" },
 			{ "Duration", "duration.hours", "about {count} hours", "" },
 			{ "Duration", "duration.hours_half", "about {count}.5 hours", "" },
+
+			{ "Time", "time.am", "{hour}:{minutes} AM", "the game clock: {hour} 1-12, {minutes} two digits" },
+			{ "Time", "time.pm", "{hour}:{minutes} PM", "" },
 
 			{ "Age", "age.now", "now", "how long ago the battle was; the prompt puts it in its heading" },
 			{ "Age", "age.moments", "moments ago", "" },

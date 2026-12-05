@@ -21,6 +21,7 @@ namespace BSM::Settings
 		int   maxEffects{ 6 };
 		bool  showShouts{ false };     // the shouts used in the battle, by whom
 		bool  showMostUsed{ false };  // each of the party's most used weapon and spell
+		bool  gameTime{ true };       // the battle's time on the game clock; off: its length in real time
 
 		bool  rememberEvent{ true };    // register one persistent SkyrimNet event per significant battle
 		int   minEnemies{ 3 };

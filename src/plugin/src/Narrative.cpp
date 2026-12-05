@@ -988,7 +988,17 @@ namespace BSM
 			                         allies = OnSide(a_b, Side::kAlly);
 			const std::string        where = a_b.location.empty() ? std::string() : " " + F("battle.at", { { "place", a_b.location } });
 			if (a_b.Ongoing()) out.push_back(F("battle.underway", { { "at_place", where } }));
-			else if (a_b.clashes > 1) {
+			else if (a_opt.gameTime && a_b.startedClock >= 0.0f && a_b.endedClock >= 0.0f) {
+				// on the game clock: "from about 1:33 PM to 2:15 PM (about 40 minutes)", or "at about 1:33 PM" when under a game minute
+				const auto from = ClockText(a_b.startedClock), to = ClockText(a_b.endedClock);
+				const double gameSeconds = std::max(0.0, static_cast<double>(a_b.endedGameHours - a_b.startedGameHours) * 3600.0);
+				const bool   clashes = a_b.clashes > 1;
+				if (from == to || gameSeconds < 60.0) out.push_back(F(clashes ? "battle.fought_clashes_at" : "battle.fought_at", { { "at_place", where }, { "count", N(a_b.clashes) }, { "time", from } }));
+				else {
+					out.push_back(F(clashes ? "battle.fought_clashes_game" : "battle.fought_game",
+						{ { "at_place", where }, { "count", N(a_b.clashes) }, { "start", from }, { "end", to }, { "duration", DurationText(gameSeconds) } }));
+				}
+			} else if (a_b.clashes > 1) {
 				out.push_back(F("battle.fought_clashes", { { "at_place", where }, { "count", N(a_b.clashes) }, { "duration", DurationText(a_b.endedAt - a_b.startedAt) } }));
 			} else out.push_back(F("battle.fought", { { "at_place", where }, { "duration", DurationText(a_b.endedAt - a_b.startedAt) } }));
 
@@ -1157,6 +1167,14 @@ namespace BSM
 			}
 		}
 		return s;
+	}
+
+	std::string ClockText(float a_hourOfDay)
+	{
+		int minutes = static_cast<int>(std::lround(static_cast<double>(a_hourOfDay) * 60.0)) % (24 * 60);
+		if (minutes < 0) minutes += 24 * 60;
+		const int h = minutes / 60, m = minutes % 60, h12 = h % 12 == 0 ? 12 : h % 12;
+		return F(h < 12 ? "time.am" : "time.pm", { { "hour", N(h12) }, { "minutes", (m < 10 ? "0" : "") + N(m) } });
 	}
 
 	std::string DurationText(double a_seconds)

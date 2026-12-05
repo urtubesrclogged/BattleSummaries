@@ -183,6 +183,11 @@ namespace BSM
 		double      startedAt{ 0.0 };  // seconds, any monotonic clock
 		double      endedAt{ -1.0 };   // -1 while it is still being fought
 		float       endedGameHours{ 0.0f };
+		// The game clock: game hours passed at the start, and the hour of the day (0-24) at the start and at the last blow.
+		// -1: not known (a battle built offline), and the length is told in real seconds.
+		float       startedGameHours{ 0.0f };
+		float       startedClock{ -1.0f };
+		float       endedClock{ -1.0f };
 		std::string location;
 		float       nearDeathPct{ 0.15f };
 		// A damage effect that took no health is left out: not told, and no sign that anyone fought (Landed).

@@ -35,6 +35,13 @@ schema:
       defaultValue: true
       category: "Summary"
 
+    - name: "Game time"
+      path: "summary.game_time"
+      type: "bool"
+      description: "Tell when the battle was fought on the game clock (\"from about 1:33 PM to 2:15 PM (about 40 minutes)\"). Off: how long it lasted in real time."
+      defaultValue: true
+      category: "Summary"
+
     - name: "Shouts used"
       path: "summary.shouts"
       type: "bool"

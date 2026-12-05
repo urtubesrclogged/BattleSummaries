@@ -154,6 +154,7 @@ namespace BSM::Tracker
 			o.ignoreFriendlyFire = cfg.ignoreFriendlyFire;
 			o.showShouts = cfg.showShouts;
 			o.showMostUsed = cfg.showMostUsed;
+			o.gameTime = cfg.gameTime;
 			return o;
 		}
 		double g_lastBlow{ 0.0 };  // the last damage or death in the battle, or the last moment an enemy was still at it
@@ -272,6 +273,18 @@ namespace BSM::Tracker
 		{
 			auto* cal = RE::Calendar::GetSingleton();
 			return cal ? cal->GetHoursPassed() : 0.0f;
+		}
+
+		// The game clock at a moment of the battle's clock (Now()), a_at no later than now: game hours passed, and the hour of
+		// the day. Both clocks stand still in a menu, so the seconds between are game seconds times the timescale.
+		bool GameClockAt(double a_at, float& a_hoursPassed, float& a_clock)
+		{
+			auto* cal = RE::Calendar::GetSingleton();
+			if (!cal) return false;
+			const double back = std::max(0.0, Now() - a_at) * std::max(0.0f, cal->GetTimescale()) / 3600.0;
+			a_hoursPassed = static_cast<float>(cal->GetHoursPassed() - back);
+			a_clock = static_cast<float>(std::fmod(std::fmod(cal->GetHour() - back, 24.0) + 24.0, 24.0));
+			return true;
 		}
 
 		// the caster and carrier of an effect currently on a_target, newest match first
@@ -562,6 +575,7 @@ namespace BSM::Tracker
 				g_current.emplace();
 				g_current->id = g_nextId++;
 				g_current->startedAt = a_now;
+				GameClockAt(a_now, g_current->startedGameHours, g_current->startedClock);
 				g_current->location = WhereNow();
 				g_current->nearDeathPct = cfg.nearDeathPct;
 				g_current->omitBystanders = !cfg.mentionBystanders;
@@ -664,6 +678,7 @@ namespace BSM::Tracker
 			}
 			b.endedAt = std::max(a_foughtUntil, b.startedAt);
 			b.endedGameHours = GameHours();
+			if (float hours = 0.0f, clock = 0.0f; b.startedClock >= 0.0f && GameClockAt(b.endedAt, hours, clock)) b.endedClock = clock;
 			for (auto& p : b.participants) p.isDown = false;
 
 			auto& extra = g_extra[b.id];
@@ -1577,6 +1592,8 @@ namespace BSM::Tracker
 		b.Up(them.id);
 		b.endedAt = now - 8.0;
 		b.endedGameHours = GameHours();
+		GameClockAt(b.startedAt, b.startedGameHours, b.startedClock);
+		if (float hours = 0.0f; !GameClockAt(b.endedAt, hours, b.endedClock)) b.startedClock = -1.0f;
 
 		auto& extra = g_extra[b.id];
 		extra.remembered = true;  // a test record is never written into SkyrimNet's memory
