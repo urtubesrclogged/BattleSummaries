@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Stats mock-up</title>
+<style>
+	/* MOCK-UP: sample data, two Party layouts (A table, B cards). The panel is fixed at 1280x760 and never scrolls (VR):
+	   long lists page instead. Its look is its own: cold iron and frost, ember for harm, green for healing. */
+	:root {
+		--bg: #101317;
+		--panel: #171b21;
+		--panel2: #1d222a;
+		--line: #2c333d;
+		--line2: #3a4350;
+		--text: #d9dee6;
+		--dim: #8b95a3;
+		--faint: #5d6774;
+		--frost: #9fc3d9;
+		--ember: #d2694a;
+		--heal: #6fae7f;
+		--taken: #8e96a3;
+		--gold: #d8b46a;
+		--serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+		--sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+	}
+	* { box-sizing: border-box; }
+	html, body { margin: 0; height: 100%; background: #07090b; color: var(--text); font-family: var(--sans); }
+	body { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+	#stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 760px; transform-origin: center center; }
+	.panel {
+		width: 1280px; height: 760px; display: grid; grid-template-columns: 260px 1fr; grid-template-rows: 92px 1fr 52px;
+		background: linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%);
+		border: 1px solid var(--line2); border-radius: 6px; overflow: hidden;
+		box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(159,195,217,.08);
+	}
+
+	/* header */
+	header { grid-column: 1 / 3; display: flex; align-items: center; gap: 22px; padding: 0 26px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #1c2129, #161a20); }
+	.brand { font-family: var(--serif); font-variant: small-caps; letter-spacing: .08em; color: var(--frost); font-size: 15px; width: 210px; line-height: 1.2; }
+	.brand b { display: block; font-size: 22px; color: var(--text); font-weight: 600; letter-spacing: .04em; }
+	.title { flex: 1; min-width: 0; }
+	.title h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 27px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.title .meta { color: var(--dim); font-size: 15px; margin-top: 4px; }
+	.title .meta span + span::before { content: "·"; margin: 0 9px; color: var(--faint); }
+	.outcome { font-family: var(--serif); font-variant: small-caps; letter-spacing: .1em; font-size: 18px; padding: 8px 18px; border-radius: 4px; border: 1px solid; }
+	.outcome.won { color: var(--heal); border-color: rgba(111,174,127,.5); background: rgba(111,174,127,.08); }
+	.outcome.lost { color: var(--ember); border-color: rgba(210,105,74,.5); background: rgba(210,105,74,.08); }
+	.outcome.off { color: var(--dim); border-color: var(--line2); }
+
+	/* battle list */
+	aside { grid-row: 2 / 4; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: rgba(0,0,0,.15); }
+	aside h2, .section { font-family: var(--serif); font-variant: small-caps; letter-spacing: .12em; font-size: 14px; color: var(--faint); margin: 16px 18px 8px; font-weight: 600; }
+	.battles { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 12px; }
+	.battle { padding: 10px 12px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; height: 74px; }
+	.battle:hover { background: var(--panel2); }
+	.battle.on { background: var(--panel2); border-color: var(--line2); box-shadow: inset 3px 0 0 var(--frost); }
+	.battle .where { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.battle .when { font-size: 13px; color: var(--dim); margin-top: 3px; }
+	.battle .res { font-size: 13px; margin-top: 3px; }
+	.res.won { color: var(--heal); } .res.lost { color: var(--ember); } .res.off { color: var(--dim); }
+	.pager { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 14px; color: var(--dim); font-size: 14px; }
+	button.pg { width: 52px; height: 40px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); border-radius: 4px; font-size: 18px; cursor: pointer; }
+	button.pg:disabled { opacity: .3; cursor: default; }
+
+	/* tabs */
+	main { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 0 24px; }
+	.tabs { display: flex; gap: 8px; padding: 14px 0 12px; align-items: center; }
+	.tab { height: 42px; padding: 0 24px; font-size: 16px; background: transparent; color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+	.tab.on { color: var(--text); background: var(--panel2); border-color: var(--frost); }
+	.tabs .spacer { flex: 1; }
+	.mock { font-size: 12px; color: var(--faint); display: flex; gap: 6px; align-items: center; }
+	.mock button { height: 30px; padding: 0 10px; background: #2a1f12; color: var(--gold); border: 1px dashed var(--gold); border-radius: 3px; cursor: pointer; font-size: 12px; }
+	.mock button.on { background: var(--gold); color: #1a1408; }
+	.view { flex: 1; min-height: 0; display: none; }
+	.view.on { display: flex; flex-direction: column; }
+
+	/* Party A: table + detail */
+	table { width: 100%; border-collapse: collapse; font-size: 16px; }
+	th { text-align: right; font-weight: 500; color: var(--faint); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; padding: 0 10px 8px; border-bottom: 1px solid var(--line); }
+	th:first-child, td:first-child { text-align: left; }
+	td { padding: 0 10px; height: 46px; border-bottom: 1px solid rgba(44,51,61,.6); text-align: right; font-variant-numeric: tabular-nums; }
+	tr.row { cursor: pointer; }
+	tr.row:hover td { background: rgba(255,255,255,.02); }
+	tr.row.on td { background: rgba(159,195,217,.07); }
+	tr.row.on td:first-child { box-shadow: inset 3px 0 0 var(--frost); }
+	.who { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+	td:first-child { width: 200px; }
+	.who small { color: var(--faint); font-size: 12px; }
+	tr.summon td:first-child .who { padding-left: 18px; color: var(--dim); }
+	tr.summon td:first-child .who::before { content: "↳"; color: var(--faint); margin-right: 2px; }
+	tr.summon td { height: 40px; font-size: 15px; }
+	.bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+	.bar i { display: block; height: 8px; border-radius: 2px; background: var(--ember); min-width: 2px; }
+	.bar.heal i { background: var(--heal); }
+	.bar.taken i { background: var(--taken); }
+	.bar .track { width: 70px; height: 8px; background: rgba(255,255,255,.04); border-radius: 2px; display: flex; justify-content: flex-end; }
+	.pct { color: var(--faint); font-size: 13px; width: 38px; text-align: right; }
+	.zero { color: var(--faint); }
+	.kills { color: var(--text); }
+	.detail { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+	.card { background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 12px 14px; min-height: 0; }
+	.card h3 { margin: 0 0 8px; font-family: var(--serif); font-variant: small-caps; letter-spacing: .1em; font-size: 14px; color: var(--frost); font-weight: 600; }
+	.kv { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding: 3px 0; }
+	.kv span:first-child { color: var(--dim); }
+	.kv span:last-child { text-align: right; }
+	.note { font-size: 14px; color: var(--dim); line-height: 1.45; }
+	.note b { color: var(--text); font-weight: 500; }
+
+	/* Party B: cards */
+	.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; flex: 1; min-height: 0; }
+	.pc { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; grid-template-rows: auto auto 1fr; gap: 10px; }
+	.pc .top { display: flex; align-items: baseline; justify-content: space-between; }
+	.pc .top h3 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 600; }
+	.pc .top .tag { font-size: 13px; color: var(--faint); }
+	.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+	.tile { background: rgba(0,0,0,.2); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
+	.tile .n { font-size: 21px; font-variant-numeric: tabular-nums; }
+	.tile .l { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; margin-top: 1px; }
+	.tile.dmg .n { color: var(--ember); } .tile.heal .n { color: var(--heal); } .tile.taken .n { color: var(--taken); } .tile.down .n { color: var(--gold); }
+	.pc .lines { font-size: 14px; color: var(--dim); line-height: 1.5; }
+	.pc .lines b { color: var(--text); font-weight: 500; }
+
+	/* enemies */
+	.fate.killed { color: var(--text); }
+	.fate.fled { color: var(--gold); }
+	.fate.alive { color: var(--dim); }
+	.foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 10px 0 0; color: var(--dim); font-size: 14px; }
+	.foot .pages { display: flex; gap: 8px; align-items: center; }
+
+	/* summary */
+	.told { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; color: var(--dim); font-size: 15px; }
+	.told button { height: 38px; padding: 0 16px; background: transparent; color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; font-size: 15px; cursor: pointer; }
+	.told button.on { color: var(--text); border-color: var(--frost); background: var(--panel2); }
+	.summary { flex: 1; min-height: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 18px 22px; font-family: var(--serif); font-size: 17px; line-height: 1.55; color: #cfd5dd; overflow: hidden; }
+	.summary .head { font-family: var(--sans); font-size: 12px; letter-spacing: .14em; color: var(--faint); margin-bottom: 8px; }
+	.summary p { margin: 0 0 6px; }
+	.summary .sub { font-family: var(--sans); font-size: 13px; letter-spacing: .08em; color: var(--frost); margin: 12px 0 4px; text-transform: uppercase; }
+
+	/* footer */
+	footer { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
+	footer button { height: 36px; padding: 0 22px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 4px; font-size: 15px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="stage">
+	<div class="panel">
+		<header>
+			<div class="brand">Battle Summaries<b>Battle Stats</b></div>
+			<div class="title">
+				<h1 id="b-title"></h1>
+				<div class="meta" id="b-meta"></div>
+			</div>
+			<div class="outcome" id="b-outcome"></div>
+		</header>
+
+		<aside>
+			<h2>This session</h2>
+			<div class="battles" id="battles"></div>
+			<div class="pager">
+				<button class="pg" id="bl-prev">‹</button>
+				<span id="bl-page"></span>
+				<button class="pg" id="bl-next">›</button>
+			</div>
+		</aside>
+
+		<main>
+			<div class="tabs">
+				<button class="tab on" data-tab="party">Party</button>
+				<button class="tab" data-tab="enemies">Enemies</button>
+				<button class="tab" data-tab="summary">Summary</button>
+				<div class="spacer"></div>
+			</div>
+
+			<section class="view on" id="v-party">
+				<div id="partyA">
+					<table>
+						<thead><tr><th>Party member</th><th>Damage dealt</th><th>Damage taken</th><th>Healing given</th><th>Kills</th><th>Unseen kills</th><th>Close calls</th></tr></thead>
+						<tbody id="party-rows"></tbody>
+					</table>
+					<div class="detail" id="detail"></div>
+				</div>
+			</section>
+
+			<section class="view" id="v-enemies">
+				<table>
+					<thead><tr><th>Enemy</th><th>Fate</th><th>Damage taken</th><th>Most damage from</th><th>Damage dealt</th></tr></thead>
+					<tbody id="enemy-rows"></tbody>
+				</table>
+				<div class="foot">
+					<span id="enemy-count"></span>
+					<div class="pages"><button class="pg" id="en-prev">‹</button><span id="en-page"></span><button class="pg" id="en-next">›</button></div>
+				</div>
+			</section>
+
+			<section class="view" id="v-summary">
+				<div class="told" id="told"></div>
+				<div class="summary" id="summary"></div>
+			</section>
+		</main>
+
+		<footer>
+			<span>Figures for this session only. The summaries NPCs hear give amounts in words.</span>
+			<button>Close</button>
+		</footer>
+	</div>
+</div>
+
+<script>
+// ---------------------------------------------------------------- sample data (the DLL would send this as JSON)
+const BATTLES = [
+	{
+		place: "Bleak Falls Barrow", day: "Morndas", from: "1:33 PM", to: "2:15 PM", length: "about 40 minutes", clashes: 2, outcome: "won", result: "All enemies dead",
+		party: [
+			{ name: "Kaira", tag: "you", dealt: 2808, taken: 412, healed: 0, kills: 6, unseen: 3, sneak: 5, sneakDmg: 1180, close: 1,
+				weapon: ["Glass Rapier", 41], spell: ["Fast Healing", 3], shouts: [["Unrelenting Force", 3], ["Fire Breath", 1]],
+				rescued: "Lydia, healed at death's door", savedBy: "", downs: 0 },
+			{ name: "Flame Atronach", tag: "summoned", master: "Kaira", dealt: 520, taken: 300, healed: 0, kills: 1, unseen: 0, sneak: 0, sneakDmg: 0, close: 0,
+				weapon: null, spell: ["Firebolt", 18], shouts: [], rescued: "", savedBy: "", downs: 0, times: 2, lasted: "about 4 minutes in all", ended: "dismissed" },
+			{ name: "Lydia", tag: "follower", dealt: 1410, taken: 905, healed: 0, kills: 3, unseen: 0, sneak: 0, sneakDmg: 0, close: 2,
+				weapon: ["Steel Greatsword", 27], spell: null, shouts: [], rescued: "", savedBy: "Kaira (Healing Hands)", downs: 1 },
+			{ name: "Serana", tag: "follower", dealt: 1188, taken: 230, healed: 389, kills: 2, unseen: 1, sneak: 1, sneakDmg: 96, close: 0,
+				weapon: ["Daedric Dagger", 6], spell: ["Vampiric Drain", 34], shouts: [], rescued: "Kaira (Close Wounds)", savedBy: "", downs: 0 },
+			{ name: "Dremora Lord", tag: "summoned", master: "Serana", dealt: 640, taken: 510, healed: 0, kills: 1, unseen: 0, sneak: 0, sneakDmg: 0, close: 0,
+				weapon: ["Daedric Greatsword", 14], spell: null, shouts: [], rescued: "", savedBy: "", downs: 0, times: 1, lasted: "about 9 minutes", ended: "killed by Draugr Overlord" }
+		],
+		enemies: [
+			["Draugr Deathlord", "killed", "Kaira", 1240, "Kaira", 612],
+			["Draugr Scourge", "killed", "Lydia", 860, "Lydia", 288],
+			["Restless Draugr", "killed", "Flame Atronach", 310, "Flame Atronach", 41],
+			["Restless Draugr (second)", "killed", "Serana", 295, "Serana", 66],
+			["Draugr Wight", "killed", "Kaira", 540, "Lydia", 190],
+			["Draugr Overlord", "killed", "Dremora Lord", 980, "Dremora Lord", 344],
+			["Skeever", "killed", "Kaira", 25, "Kaira", 6],
+			["Draugr", "killed", "Lydia", 210, "Lydia", 58],
+			["Frostbite Spider", "killed", "Kaira", 400, "Serana", 120],
+			["Draugr Wight (second)", "killed", "Serana", 460, "Serana", 132],
+			["Draugr Thrall", "killed", "Kaira", 330, "Kaira", 85]
+		],
+		told: {
+			Lydia: [
+				["BATTLE JUST FOUGHT", [
+					"A battle was fought at Bleak Falls Barrow in 2 clashes, from about 1:33 PM to 2:15 PM (about 40 minutes).",
+					"Kaira, Lydia, Serana and Serana's Dremora Lord fought against Draugr Deathlord, Draugr Scourge, two Restless Draugr and 7 others.",
+					"All the enemies were killed. Kaira made the most kills (6)."]],
+				["What happened to Lydia", [
+					"Lydia was brought to death's door by Draugr Scourge, and Kaira healed her with Healing Hands.",
+					"Lydia killed Draugr Scourge, Draugr and one other."]],
+				["The rest of the party", [
+					"Kaira dealt most of the party's damage and took light wounds.",
+					"Serana kept the party standing with Close Wounds and drained the Draugr with Vampiric Drain."]]
+			],
+			"Hulda (a witness)": [
+				["BATTLE JUST FOUGHT", [
+					"A battle was fought at Bleak Falls Barrow in 2 clashes, from about 1:33 PM to 2:15 PM (about 40 minutes).",
+					"An unseen attacker, Lydia and Serana fought against Draugr Deathlord, Draugr Scourge and 9 others.",
+					"All the enemies were killed. Nobody saw who killed Draugr Deathlord."]]
+			]
+		}
+	},
+	{ place: "Riverwood", day: "Morndas", from: "11:02 AM", to: "11:20 AM", length: "about 20 minutes", clashes: 1, outcome: "won", result: "Dragon slain", party: [], enemies: [], told: {} },
+	{ place: "the wilds of Skyrim", day: "Morndas", from: "9:47 AM", to: "9:49 AM", length: "about 2 minutes", clashes: 1, outcome: "off", result: "The wolves fled", party: [], enemies: [], told: {} },
+	{ place: "Embershard Mine", day: "Sundas", from: "8:15 PM", to: "8:58 PM", length: "about 45 minutes", clashes: 3, outcome: "won", result: "All enemies dead", party: [], enemies: [], told: {} },
+	{ place: "Helgen Keep", day: "Sundas", from: "5:40 PM", to: "5:41 PM", length: "under a minute", clashes: 1, outcome: "lost", result: "Kaira fell", party: [], enemies: [], told: {} },
+	{ place: "the wilds of Skyrim", day: "Sundas", from: "4:12 PM", to: "4:16 PM", length: "about 5 minutes", clashes: 1, outcome: "won", result: "Bandits dead", party: [], enemies: [], told: {} }
+];
+
+// the other battles borrow the first battle's figures, so the mock-up has something in every one
+for (const b of BATTLES.slice(1)) { b.party = BATTLES[0].party; b.enemies = BATTLES[0].enemies.slice(0, 4); b.told = BATTLES[0].told; }
+
+const PER_BATTLE_PAGE = 5, PER_ENEMY_PAGE = 8;
+let cur = 0, bPage = 0, ePage = 0, sel = 0, toldTo = "Lydia", layout = "A";
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const outcomeWord = { won: "Victory", lost: "Defeat", off: "Broke off" };
+
+function render() {
+	const b = BATTLES[cur];
+	$("b-title").textContent = b.place;
+	$("b-meta").innerHTML = `<span>${b.day}, ${b.from} to ${b.to}</span><span>${b.length}</span>` + (b.clashes > 1 ? `<span>${b.clashes} clashes</span>` : "") + `<span>${b.result}</span>`;
+	const o = $("b-outcome"); o.textContent = outcomeWord[b.outcome]; o.className = "outcome " + b.outcome;
+
+	// battle list
+	const pages = Math.ceil(BATTLES.length / PER_BATTLE_PAGE);
+	$("battles").innerHTML = BATTLES.slice(bPage * PER_BATTLE_PAGE, (bPage + 1) * PER_BATTLE_PAGE).map((x, i) => {
+		const idx = bPage * PER_BATTLE_PAGE + i;
+		return `<div class="battle ${idx === cur ? "on" : ""}" data-i="${idx}"><div class="where">${x.place}</div><div class="when">${x.day}, ${x.from}</div><div class="res ${x.outcome}">${x.result}</div></div>`;
+	}).join("");
+	$("bl-page").textContent = `${bPage + 1} of ${pages}`;
+	$("bl-prev").disabled = bPage === 0; $("bl-next").disabled = bPage >= pages - 1;
+
+	// party A
+	const total = k => b.party.reduce((s, p) => s + p[k], 0);
+	const maxOf = k => Math.max(1, ...b.party.map(p => p[k]));
+	const barCell = (v, k, cls) => v ? `<div class="bar ${cls}"><span>${fmt(v)}</span><span class="pct">${Math.round(v * 100 / Math.max(1, total(k)))}%</span><span class="track"><i style="width:${Math.round(v * 70 / maxOf(k))}px"></i></span></div>` : `<span class="zero">–</span>`;
+	const dash = '<span class="zero">–</span>';
+	$("party-rows").innerHTML = b.party.map((p, i) => `<tr class="row ${p.master ? "summon" : ""} ${i === sel ? "on" : ""}" data-i="${i}">
+		<td><div class="who">${p.name} <small>${p.tag}</small></div></td>
+		<td>${barCell(p.dealt, "dealt", "")}</td><td>${barCell(p.taken, "taken", "taken")}</td><td>${barCell(p.healed, "healed", "heal")}</td>
+		<td class="kills">${p.kills || dash}</td><td>${p.unseen || dash}</td><td>${p.close || dash}</td></tr>`).join("");
+	const p = b.party[sel];
+	const shouts = p.shouts.length ? p.shouts.map(s => `${s[0]} ×${s[1]}`).join(", ") : "none";
+	const mine = b.party.filter(x => x.master === p.name);
+	const summonBox = p.master
+		? `<div class="kv"><span>Summoned by</span><span>${p.master}</span></div><div class="kv"><span>Times summoned</span><span>${p.times}</span></div>
+		   <div class="kv"><span>Fought</span><span>${p.lasted}</span></div><div class="kv"><span>Ended</span><span>${p.ended}</span></div>`
+		: mine.length ? mine.map(m => `<div class="kv"><span>${m.name}${m.times > 1 ? ` ×${m.times}` : ""}</span><span>${fmt(m.dealt)} dmg, ${m.kills} kill${m.kills === 1 ? "" : "s"}</span></div>`).join("")
+			+ `<div class="note" style="margin-top:6px">With summons: <b>${fmt(p.dealt + mine.reduce((s2, m) => s2 + m.dealt, 0))}</b> damage, <b>${p.kills + mine.reduce((s2, m) => s2 + m.kills, 0)}</b> kills.</div>`
+		: `<div class="note">No summons.</div>`;
+	$("detail").innerHTML = `
+		<div class="card"><h3>${p.name}: most used</h3>
+			<div class="kv"><span>Weapon</span><span>${p.weapon ? `${p.weapon[0]} (${p.weapon[1]})` : "–"}</span></div>
+			<div class="kv"><span>Spell</span><span>${p.spell ? `${p.spell[0]} (${p.spell[1]})` : "–"}</span></div>
+			<div class="kv"><span>Shouts</span><span>${shouts}</span></div></div>
+		<div class="card"><h3>Stealth</h3>
+			<div class="kv"><span>Sneak attacks</span><span>${p.sneak || "–"}</span></div>
+			<div class="kv"><span>Sneak damage</span><span>${p.sneakDmg ? fmt(p.sneakDmg) : "–"}</span></div>
+			<div class="kv"><span>Unseen kills</span><span>${p.unseen || "–"}</span></div></div>
+		<div class="card"><h3>Summons</h3>${summonBox}</div>
+		<div class="card"><h3>Saves</h3><div class="note">
+			${p.rescued ? `Saved <b>${p.rescued}</b>.<br>` : ""}${p.savedBy ? `Saved from death's door by <b>${p.savedBy}</b>.` : ""}${!p.rescued && !p.savedBy ? "No one at death's door." : ""}</div></div>`;
+
+	// enemies
+	const ePages = Math.max(1, Math.ceil(b.enemies.length / PER_ENEMY_PAGE));
+	ePage = Math.min(ePage, ePages - 1);
+	const fateText = (f, by) => f === "killed" ? `Killed by ${by}` : f === "fled" ? "Fled" : "Survived";
+	$("enemy-rows").innerHTML = b.enemies.slice(ePage * PER_ENEMY_PAGE, (ePage + 1) * PER_ENEMY_PAGE).map(e =>
+		`<tr><td>${e[0]}</td><td class="fate ${e[1]}">${fateText(e[1], e[2])}</td><td>${fmt(e[3])}</td><td>${e[4]}</td><td>${fmt(e[5])}</td></tr>`).join("");
+	$("enemy-count").textContent = `${b.enemies.length} enemies · ${b.enemies.filter(e => e[1] === "killed").length} killed`;
+	$("en-page").textContent = `${ePage + 1} of ${ePages}`;
+	$("en-prev").disabled = ePage === 0; $("en-next").disabled = ePage >= ePages - 1;
+
+	// summary
+	const names = Object.keys(b.told);
+	if (!names.includes(toldTo)) toldTo = names[0];
+	$("told").innerHTML = `As told to: ` + names.map(n => `<button class="${n === toldTo ? "on" : ""}" data-n="${n}">${n}</button>`).join("");
+	$("summary").innerHTML = (b.told[toldTo] || []).map(([h, lines], i) =>
+		(i === 0 ? `<div class="head">${h}</div>` : `<div class="sub">${h}</div>`) + lines.map(l => `<p>${l}</p>`).join("")).join("");
+}
+
+document.addEventListener("click", ev => {
+	const t = ev.target.closest("[data-i], [data-tab], [data-layout], [data-n], button.pg");
+	if (!t) return;
+	if (t.classList.contains("battle")) { cur = +t.dataset.i; sel = 0; ePage = 0; }
+	else if (t.classList.contains("row")) sel = +t.dataset.i;
+	else if (t.dataset.tab) {
+		document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+		document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + t.dataset.tab));
+	}
+	else if (t.dataset.n) toldTo = t.dataset.n;
+	else if (t.id === "bl-prev") bPage--; else if (t.id === "bl-next") bPage++;
+	else if (t.id === "en-prev") ePage--; else if (t.id === "en-next") ePage++;
+	render();
+});
+
+function fit() { const s = Math.min(window.innerWidth / 1300, window.innerHeight / 780, 1.5); $("stage").style.transform = `translate(-50%, -50%) scale(${s})`; }
+window.addEventListener("resize", fit);
+fit();
+render();
+// mock-up only: ?row=N picks a party row, ?tab=enemies|summary opens a tab (for rendering stills)
+{ const q = new URLSearchParams(location.search);
+  if (q.has("row")) document.querySelectorAll("tr.row")[+q.get("row")]?.click();
+  if (q.has("tab")) document.querySelector(`[data-tab=${q.get("tab")}]`)?.click(); }
+</script>
+</body>
+</html>
