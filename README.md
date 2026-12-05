@@ -121,7 +121,7 @@ Everything is also in `SKSE/Plugins/BattleSummaries.ini`, read at game start:
 | `sInjuryKeywords` | Blade and Blunt's, Wildcat's | Effects carrying one of these keywords (editor ids) are injuries |
 | `sInjurySources` | Follower Death and Injury Chance's | Injuries marked by what carries them (Plugin.esp\|0xFormID; `=minor` or `=lasting`) |
 | `bDismemberment` | true | Tell beheadings and severed limbs |
-| `[Stats] sHotkey` | (none) | Opens the battle stats page (Magelight UI only): F7, K, Numpad5, Shift+K... |
+| `[Stats] sHotkey` | (none) | Opens the battle stats page (Magelight UI only): F7, K, Numpad5, ', Shift+K... |
 | `[Debug] bVerboseLog` | false | One log line per damage, death, bleedout, effect and heal |
 
 ## Your own wording

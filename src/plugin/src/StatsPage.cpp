@@ -2,6 +2,7 @@
 
 #include "MagelightUI_API.h"
 #include "Settings.h"
+#include "SkyrimNet.h"
 #include "Stats.h"
 #include "Text.h"
 
@@ -185,6 +186,15 @@ namespace BSM::StatsPage
 				for (int i = 0; i < 10; ++i) m["NUMPAD" + std::to_string(i)] = pad[i];
 				m["INSERT"] = 0xD2, m["DELETE"] = 0xD3, m["HOME"] = 0xC7, m["END"] = 0xCF, m["PAGEUP"] = 0xC9, m["PAGEDOWN"] = 0xD1;
 				m["TAB"] = 0x0F, m["BACKSPACE"] = 0x0E, m["MINUS"] = 0x0C, m["EQUALS"] = 0x0D, m["PAUSE"] = 0xC5;
+				m["SPACE"] = 0x39, m["ENTER"] = 0x1C, m["RETURN"] = 0x1C, m["UP"] = 0xC8, m["DOWN"] = 0xD0, m["LEFT"] = 0xCB, m["RIGHT"] = 0xCD;
+				m["CAPSLOCK"] = 0x3A, m["SCROLLLOCK"] = 0x46, m["NUMLOCK"] = 0x45;
+				// the punctuation keys, by the character on them (US layout) and by name
+				const std::pair<const char*, std::uint32_t> punct[] = { { "'", 0x28 }, { "APOSTROPHE", 0x28 }, { ";", 0x27 }, { "SEMICOLON", 0x27 },
+					{ ",", 0x33 }, { "COMMA", 0x33 }, { ".", 0x34 }, { "PERIOD", 0x34 }, { "/", 0x35 }, { "SLASH", 0x35 }, { "\\", 0x2B },
+					{ "BACKSLASH", 0x2B }, { "[", 0x1A }, { "LEFTBRACKET", 0x1A }, { "]", 0x1B }, { "RIGHTBRACKET", 0x1B }, { "`", 0x29 },
+					{ "GRAVE", 0x29 }, { "-", 0x0C }, { "=", 0x0D } };
+				for (const auto& [name, code] : punct) m[name] = code;
+				m["NUMPADENTER"] = 0x9C, m["NUMPAD*"] = 0x37, m["NUMPAD-"] = 0x4A, m["NUMPAD+"] = 0x4E, m["NUMPAD."] = 0x53, m["NUMPAD/"] = 0xB5;
 				return m;
 			}();
 			Hotkey      k;
@@ -194,7 +204,7 @@ namespace BSM::StatsPage
 			}
 			for (;;) {
 				const auto plus = rest.find('+');
-				if (plus == std::string::npos) break;
+				if (plus == std::string::npos || plus + 1 == rest.size()) break;  // "Numpad+": the last '+' is the key's
 				const auto mod = rest.substr(0, plus);
 				if (mod == "SHIFT") k.shift = true;
 				else if (mod == "CTRL" || mod == "CONTROL") k.ctrl = true;
@@ -208,6 +218,27 @@ namespace BSM::StatsPage
 			else return {};
 			return k;
 		}
+
+		// SkyrimNet's settings page has no change notice: its values are read at load and when a battle begins, and for
+		// the hotkey also when a menu closes or a key is pressed (at most once in 3 seconds), so a key set there works
+		// within moments instead of after a reload.
+		void RefreshSettings()
+		{
+			static std::chrono::steady_clock::time_point last{};
+			const auto now = std::chrono::steady_clock::now();
+			if (now - last < std::chrono::seconds(3)) return;
+			last = now;
+			SkyrimNet::ReadSettings();
+		}
+
+		struct Menus final : RE::BSTEventSink<RE::MenuOpenCloseEvent>
+		{
+			RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_e, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+			{
+				if (a_e && !a_e->opening) RefreshSettings();
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
 
 		struct Input final : RE::BSTEventSink<RE::InputEvent*>
 		{
@@ -227,6 +258,7 @@ namespace BSM::StatsPage
 					else if (code == 0x1D || code == 0x9D) ctrl = down;
 					else if (code == 0x38 || code == 0xB8) alt = down;
 					if (!b->IsDown()) continue;
+					RefreshSettings();
 					if (const auto& want = Settings::Get().statsHotkey; want != text) {
 						text = want;
 						key = Parse(want);
@@ -271,6 +303,8 @@ namespace BSM::StatsPage
 		g_available = true;
 		static Input input;
 		if (auto* dm = RE::BSInputDeviceManager::GetSingleton()) dm->AddEventSink(&input);
+		static Menus menus;
+		if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink<RE::MenuOpenCloseEvent>(&menus);
 		static ModEvents mods;
 		if (auto* src = SKSE::GetModCallbackEventSource()) src->AddEventSink(&mods);
 		SKSE::log::info("Stats page: Magelight UI {} found; the battle stats page is on (hotkey '{}', mod event {})", g_ml->hostVersion ? g_ml->hostVersion : "?",
