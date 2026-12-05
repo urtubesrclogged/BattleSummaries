@@ -1275,8 +1275,9 @@ namespace
 		b.endedAt = 10;
 
 		const auto searcher = SummaryText(BuildSummary(b, kSearcher, "Bandit Outlaw", {}));
-		Check(!Has(searcher, "Kaira") && Has(searcher, "An unseen attacker and Lydia fought against") && Has(searcher, "Who killed the enemies: an unseen attacker 2 (Bandit x2).") && !Has(searcher, "unseen)"),
-			"one who never saw the player: an unseen attacker; Lydia, seen, by name", searcher);
+		Check(!Has(searcher, "Kaira") && Has(searcher, "An unseen attacker and Lydia fought against") && Has(searcher, "Who killed the enemies: an unseen attacker 2 (Bandit x2).")
+				&& Has(searcher, "Bandit Outlaw never saw who it was.") && !Has(searcher, "didn't see by whom") && !Has(searcher, "Nobody saw"),
+			"one who never saw the player: an unseen attacker, its kills theirs, never seen by them (not \"by nobody\")", searcher);
 		const auto witness = SummaryText(BuildSummary(b, 0xFF000E51, "Hulda", {}));
 		Check(!Has(witness, "Kaira") && Has(witness, "an unseen attacker"), "a witness who never saw them either", witness);
 		const auto lydia = SummaryText(BuildSummary(b, kLydia, "Lydia", {}));
@@ -1284,7 +1285,8 @@ namespace
 		const auto hero = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
 		Check(Has(hero, "Kaira killed 2 of the 2 who died on the other side: Bandit x2.") && Has(hero, "2 of them without being seen."), "the killer's own account", hero);
 		const auto memory = BuildMemory(b, {});
-		Check(!Has(memory, "Kaira") && Has(memory, "Lydia"), "the remembered event, filed where the searcher lives: the player unnamed", memory);
+		Check(!Has(memory, "Kaira") && Has(memory, "Lydia") && Has(memory, "an unseen attacker 2 (Bandit x2)"),
+			"the remembered event, filed where the searcher lives: the player unnamed", memory);
 		b.Saw(kSearcher, kHero);
 		Check(Has(BuildMemory(b, {}), "Kaira and Lydia fought against"), "every enemy left alive saw them: named", BuildMemory(b, {}));
 		const auto seenAll = SummaryText(BuildSummary(b, kSearcher, "Bandit Outlaw", {}));
@@ -1307,9 +1309,9 @@ namespace
 		inn.Death(kHjoromir, kHero, 14);
 		inn.endedAt = 20;
 		const auto orgnar = SummaryText(BuildSummary(inn, kOrgnar, "Orgnar", {}));
-		Check(Has(orgnar, "Dave fought against") && Has(orgnar, "an unseen attacker 1 (Sven)") && Has(orgnar, "Dave 1 (Hjoromir)") && !Has(orgnar, "unseen)")
-				&& Has(orgnar, "Nobody saw the unseen attacker"),
-			"seen only after the first kill: that kill unseen, the next one named, and nobody's guess", orgnar);
+		Check(Has(orgnar, "Dave fought against") && Has(orgnar, "Who killed the enemies: Dave 1 (Hjoromir).") && Has(orgnar, "Sven was killed; Orgnar didn't see by whom.")
+				&& !Has(orgnar, "unseen attacker") && !Has(orgnar, "never saw who") && !Has(orgnar, "unseen)"),
+			"seen only after the first kill (Rochelle at Bleak Falls Tower): that kill a gap, no attacker of its own; the next one named", orgnar);
 		const auto dave = SummaryText(BuildSummary(inn, kHero, "Dave", {}));
 		Check(Has(dave, "Dave 2 (Sven and Hjoromir, 1 unseen)") && !Has(dave, "Nobody saw"), "the player knows both, and which one was unseen", dave);
 	}
@@ -1494,6 +1496,35 @@ namespace
 		const auto neloth = SummaryText(BuildSummary(b, kNeloth, "Neloth", {}));
 		Check(!Has(neloth, "Kaira") && Has(neloth, "While an unseen attacker was at death's door, Neloth healed an unseen attacker"),
 			"the one healed is unnamed to one who never saw them", neloth);
+
+		// An ally who fought beside the player and saw them, but not the first kill being made: a gap, not an attacker.
+		constexpr ActorId kGuard = 0xFF000E71;
+		Battle d;
+		d.startedAt = 0;
+		d.trackSight = true;
+		d.Join(Info(kHero, "Kaira", Side::kPlayer, 200));
+		d.Join(Info(kBandit1, "Bandit", Side::kEnemy, 100));
+		d.Join(Info(kChief, "Bandit Chief", Side::kEnemy, 300));
+		d.Join(Info(kGuard, "Hrongar", Side::kOther, 300));
+		d.Damage(kBandit1, kHero, 100, 0.0f, 2);
+		d.Death(kBandit1, kHero, 2);
+		d.Saw(kGuard, kHero, 4);
+		d.Damage(kChief, kGuard, 120, 0.6f, 5);
+		d.Damage(kChief, kHero, 180, 0.0f, 6);
+		d.Death(kChief, kHero, 6);
+		d.endedAt = 10;
+		const auto guard = SummaryText(BuildSummary(d, kGuard, "Hrongar", {}));
+		Check(Has(guard, "Kaira 1 (Bandit Chief)") && Has(guard, "Bandit was killed; Hrongar didn't see by whom.") && !Has(guard, "unseen attacker"),
+			"an ally told the kill they missed as a gap, the one they saw by name", guard);
+		// the remembered event, filed for an enemy who lived and saw the player only after the first kill
+		constexpr ActorId kArcher = 0xFF000E72;
+		d.Join(Info(kArcher, "Bandit Archer", Side::kEnemy, 100));
+		d.Damage(kArcher, kHero, 10, 0.9f, 7);
+		d.CameToFight(kArcher);
+		d.Saw(kArcher, kHero, 4);
+		const auto memory = BuildMemory(d, {});
+		Check(Has(memory, "Bandit was killed; who did it wasn't seen.") && Has(memory, "Kaira 1 (Bandit Chief)") && !Has(memory, "unseen attacker"),
+			"the remembered event: the missed kill a gap, with no reader to name", memory);
 	}
 
 	void TestDuration()

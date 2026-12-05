@@ -38,9 +38,14 @@ namespace BSM
 		// account, which knows who did everything.
 		thread_local const std::set<ActorId>*    g_unseen = nullptr;
 		thread_local const std::vector<ActorId>* g_readers = nullptr;
+		// the one reader's name when the account is one NPC's ("Rochelle didn't see by whom"); null in the remembered event
+		thread_local const std::string* g_readerName = nullptr;
 
 		// stands for the killer in a kill none of the readers saw made
 		constexpr ActorId kUnseenKiller = 0xFFFFFFFF;
+		// stands for the killer in a kill made by one of the party the readers had seen, just not making it: no attacker to
+		// tell of, only a kill they did not see made
+		constexpr ActorId kMissedKill = 0xFFFFFFFE;
 
 		bool Unseen(ActorId a_id) { return g_unseen && g_unseen->contains(a_id); }
 
@@ -65,7 +70,8 @@ namespace BSM
 		};
 
 		// Who the readers are told killed a_v: one of the party only if every reader had seen them by the moment of the
-		// kill (their summon's kill goes by the summoner), else kUnseenKiller.
+		// kill (their summon's kill goes by the summoner); kUnseenKiller when the readers never saw that one at all, kMissedKill
+		// when they had seen them but not by the moment of the kill.
 		ActorId Told(const Battle& a_b, const Participant& a_v)
 		{
 			if (a_v.killer == 0) return 0;
@@ -77,17 +83,27 @@ namespace BSM
 			if (Unseen(who)) return kUnseenKiller;
 			if (g_readers) {
 				for (const auto r : *g_readers) {
-					if (!a_b.SawBy(r, who, a_v.diedAt)) return kUnseenKiller;
+					if (!a_b.SawBy(r, who, a_v.diedAt)) return kMissedKill;
 				}
 			}
 			return a_v.killer;
 		}
 
-		// anything of the party kept from the readers: a name, or who made a kill
+		// one of the party the readers never saw at all, told as "an unseen attacker", or a kill made by one they never saw
+		// (a kill they only missed seeing names no attacker: NotSeenLine)
 		bool AnyHidden(const Battle& a_b)
 		{
 			if (g_unseen && !g_unseen->empty()) return true;
 			return std::ranges::any_of(a_b.participants, [&](const Participant& p) { return p.dead && a_b.Involved(p) && Told(a_b, p) == kUnseenKiller; });
+		}
+
+		// Kills made by one of the party that the readers did not see made: said as a gap, never as an attacker of its own
+		// (Rochelle, told "an unseen attacker" killed the orc, had a sniper on the ridge do it).
+		std::string NotSeenLine(const std::string& a_victims, std::size_t a_count)
+		{
+			const auto was = T(a_count == 1 ? "list.was" : "list.were");
+			if (g_readerName) return F("tally.not_seen", { { "victims", a_victims }, { "was", was }, { "reader", *g_readerName } });
+			return F("tally.not_seen_any", { { "victims", a_victims }, { "was", was } });
 		}
 
 		// Several fighters of one name are told apart by the order they joined: "the first Troll", "the second Troll". The
@@ -129,6 +145,7 @@ namespace BSM
 		std::string KilledBy(const Battle& a_b, ActorId a_killer)
 		{
 			if (a_killer == kUnseenKiller) return F("killed.by", { { "killer", T("name.unseen") } });
+			if (a_killer == kMissedKill) return g_readerName ? F("killed.not_seen", { { "reader", *g_readerName } }) : T("killed.not_seen_any");
 			if (a_killer == 0 || !a_b.Find(a_killer)) return T("killed.unknown");
 			return F("killed.by", { { "killer", CreditName(a_b, a_killer) } });
 		}
@@ -412,7 +429,8 @@ namespace BSM
 			return k && k->info.id != a_v.info.id && Friends(a_b.EffectiveSide(*k), a_b.EffectiveSide(a_v));
 		}
 
-		std::string KillTally(const Battle& a_b, Side a_victims, bool a_summons = false)
+		// a_notSeen: where the kills the readers did not see made go (told apart, NotSeenLine)
+		std::string KillTally(const Battle& a_b, Side a_victims, bool a_summons, std::vector<const Participant*>& a_notSeen)
 		{
 			struct Entry
 			{
@@ -428,7 +446,12 @@ namespace BSM
 				if (a_summons && v->killer == 0) continue;  // dismissed or expired: nobody's doing
 				const auto* k = a_b.Find(v->killer);
 				if (OwnSideKill(a_b, *v)) continue;  // told apart (OwnSideDeaths): not one of the other side's killers
-				const bool  hidden = Told(a_b, *v) == kUnseenKiller;
+				const auto  told = Told(a_b, *v);
+				if (told == kMissedKill) {
+					a_notSeen.push_back(v);
+					continue;
+				}
+				const bool  hidden = told == kUnseenKiller;
 				const bool  bySummon = !hidden && k && k->info.summon && k->info.master != 0 && a_b.Find(k->info.master);
 				const auto  credited = hidden ? kUnseenKiller : bySummon ? k->info.master : v->killer;
 				auto        it = std::ranges::find_if(tally, [&](const Entry& t) { return t.killer == credited; });
@@ -578,7 +601,7 @@ namespace BSM
 				std::vector<const Participant*> dead;
 				for (const auto id : k.kills) {
 					const auto* v = a_b.Find(id);
-					if (v && v->dead && !v->info.summon && v->diedAt >= 0.0 && a_b.Involved(*v) && a_b.EffectiveSide(*v) == foes && Told(a_b, *v) != kUnseenKiller) dead.push_back(v);
+					if (v && v->dead && !v->info.summon && v->diedAt >= 0.0 && a_b.Involved(*v) && a_b.EffectiveSide(*v) == foes && Told(a_b, *v) != kUnseenKiller && Told(a_b, *v) != kMissedKill) dead.push_back(v);
 				}
 				std::ranges::stable_sort(dead, [](const Participant* a, const Participant* b) { return a->diedAt < b->diedAt; });
 				for (std::size_t i = 0; i < dead.size();) {
@@ -1008,7 +1031,9 @@ namespace BSM
 			if (!others.empty()) out.push_back(F("battle.caught_up", { { "others", Grouped(others) } }));
 
 			if (auto o = Outcome(a_b, Side::kEnemy); !o.empty()) out.push_back(std::move(o));
-			if (const auto t = KillTally(a_b, Side::kEnemy); !t.empty()) out.push_back(F("tally.line", { { "tally", t } }));
+			std::vector<const Participant*> notSeen;
+			if (const auto t = KillTally(a_b, Side::kEnemy, false, notSeen); !t.empty()) out.push_back(F("tally.line", { { "tally", t } }));
+			if (!notSeen.empty()) out.push_back(NotSeenLine(Grouped(notSeen), notSeen.size()));
 			// A kill goes to the last blow; the damage is the fight. Those who stood out (well over an even share), up to three,
 			// until they make up most of it: a follower who wore the dragon down is named though the player struck the last
 			// blow. "Most of" only when they did over half; nobody standing out, an even fight is said plainly.
@@ -1045,7 +1070,9 @@ namespace BSM
 				}
 			}
 			for (auto& l : Roles(a_b, party)) out.push_back(std::move(l));
-			if (const auto t = KillTally(a_b, Side::kEnemy, true); !t.empty()) out.push_back(F("summons.dispatched", { { "tally", t } }));
+			std::vector<const Participant*> summonsNotSeen;
+			if (const auto t = KillTally(a_b, Side::kEnemy, true, summonsNotSeen); !t.empty()) out.push_back(F("summons.dispatched", { { "tally", t } }));
+			if (!summonsNotSeen.empty()) out.push_back(NotSeenLine(Grouped(summonsNotSeen), summonsNotSeen.size()));
 			for (const auto* p : party) {
 				if (!p->dead) continue;
 				// killed by their own side: said outright, accident or not
@@ -1092,6 +1119,13 @@ namespace BSM
 			}
 		}
 		const UnseenScope scope{ &unseen, outsider ? &readers : nullptr };
+		const auto*       wasReaderName = g_readerName;
+		g_readerName = outsider ? &a_viewerName : nullptr;
+		struct Restore
+		{
+			const std::string* was;
+			~Restore() { g_readerName = was; }
+		} restoreReader{ wasReaderName };
 		r.show = true;
 		r.ongoing = a_b.Ongoing();
 		r.name = a_viewerName;
@@ -1102,7 +1136,7 @@ namespace BSM
 		}
 		// said plainly, so whoever they are talking to is not taken for the one who did it (Delphine, told "an unseen
 		// attacker" killed Sven, blamed the player she was speaking to)
-		if (outsider && AnyHidden(a_b)) r.general.push_back(T("unseen.unknown"));
+		if (outsider && AnyHidden(a_b)) r.general.push_back(F("unseen.unknown", { { "reader", a_viewerName } }));
 		for (auto& l : r.general) l = Cap(std::move(l));
 
 		const auto* me = a_b.Find(a_viewer);
