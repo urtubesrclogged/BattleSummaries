@@ -33,6 +33,8 @@ for M in "${TARGETS[@]}"; do
 	cp "$R/config/SKSE/Plugins/BattleSummaries.ini"     "$M/SKSE/Plugins/BattleSummaries.ini"
 	# every phrase with its built-in wording; the player's own BattleSummaries_Text.ini is never touched
 	cp "$R/config/SKSE/Plugins/BattleSummaries_Text.default.ini" "$M/SKSE/Plugins/BattleSummaries_Text.default.ini"
+	# the battle stats page (shown by Magelight UI, when it is installed)
+	mkdir -p "$M/SKSE/Plugins/BattleSummaries" && cp "$R/config/SKSE/Plugins/BattleSummaries/stats.html" "$M/SKSE/Plugins/BattleSummaries/stats.html"
 	cp "$R"/build/papyrus/BattleSummaries_*.pex         "$M/Scripts/"
 	cp "$R"/src/papyrus/BattleSummaries_*.psc           "$M/Source/Scripts/"
 	# SkyrimNet 0.25+ content: an EXTERNAL layer, registered by SkyrimNet at start-up (docs/modding/CONTENT_ROOTS.md).

@@ -28,6 +28,7 @@ happened or claim deeds that are not theirs.
 - [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin) beta 25 (0.25.0) or later, configured and working
 - SKSE64 or SKSE VR
 - Address Library for SKSE Plugins (Skyrim VR: VR Address Library for SKSEVR)
+- Optional: Magelight UI 1.8.0 or later, for the battle stats page (and VRIK, to open it with a gesture in VR)
 
 One DLL for Skyrim SE, AE and VR. No plugin (.esp) and nothing stored in the save, so it can be added or removed at
 any time.
@@ -79,6 +80,18 @@ None of these is required; each is picked up when present.
 the game function this mod reads blows from and does not pass them on, so nobody's damage is seen and the player is
 credited with every kill.
 
+## Battle stats page (with Magelight UI)
+
+With Magelight UI installed, the battles of this session (the last 10) can be looked at in figures: who dealt and took
+the damage, kills, sneak attacks and kills made unseen, summons, healing, close calls and rescues, the enemies and how
+each one ended, and what each of your party was told. Open it with:
+
+- a hotkey, set on SkyrimNet's settings page ("Battle stats hotkey") or as `[Stats] sHotkey` in the ini;
+- in VR, a VRIK gesture: VRIK's gesture settings list "Battle Summaries: battle stats";
+- a follower, when you ask them how the last fight went.
+
+Without Magelight UI none of this is there, and Battle Summaries works exactly as before.
+
 ## Settings
 
 The settings most players change are on SkyrimNet's own settings page, under Battle Summaries among its plugins:
@@ -108,6 +121,7 @@ Everything is also in `SKSE/Plugins/BattleSummaries.ini`, read at game start:
 | `sInjuryKeywords` | Blade and Blunt's, Wildcat's | Effects carrying one of these keywords (editor ids) are injuries |
 | `sInjurySources` | Follower Death and Injury Chance's | Injuries marked by what carries them (Plugin.esp\|0xFormID; `=minor` or `=lasting`) |
 | `bDismemberment` | true | Tell beheadings and severed limbs |
+| `[Stats] sHotkey` | (none) | Opens the battle stats page (Magelight UI only): F7, K, Numpad5, Shift+K... |
 | `[Debug] bVerboseLog` | false | One log line per damage, death, bleedout, effect and heal |
 
 ## Your own wording

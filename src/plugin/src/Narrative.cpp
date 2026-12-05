@@ -1194,6 +1194,8 @@ namespace BSM
 		return F(halves % 2 == 0 ? "duration.hours" : "duration.hours_half", { { "count", N(halves / 2) } });
 	}
 
+	std::string FighterName(const Battle& a_b, ActorId a_id) { return Cap(NameOf(a_b, a_id)); }
+
 	std::string SummaryText(const Summary& a_r)
 	{
 		if (!a_r.show) return "(no battle to recall)";

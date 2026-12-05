@@ -77,6 +77,13 @@ schema:
       defaultValue: true
       category: "Memory"
 
+    - name: "Battle stats hotkey"
+      path: "stats.hotkey"
+      type: "string"
+      description: "Needs Magelight UI. The key that opens the battle stats page: this session's battles in figures (damage, kills, sneak attacks, summons, close calls) and what each one was told. A key name such as F7, K or Numpad5, with Shift+, Ctrl+ or Alt+ if wanted. Empty: no hotkey (in VR, map it to a VRIK gesture instead, or ask a follower how the fight went)."
+      defaultValue: ""
+      category: "Stats"
+
     - name: "Injuries from injury mods"
       path: "mods.injuries"
       type: "bool"

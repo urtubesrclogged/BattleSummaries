@@ -4,6 +4,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "../src/Core.h"
 #include "../src/Narrative.h"
+#include "../src/Stats.h"
 #include "../src/Text.h"
 
 #include <cstdio>
@@ -1368,6 +1369,65 @@ namespace
 	}
 
 	// The battle's time on the game clock (whyregister, BlackAures): two real minutes at timescale 20 are 40 game minutes
+	// The battle stats page's figures (Magelight UI only): sneak attacks and their damage, unseen kills, summons grouped
+	// under their summoner, saves, the outcome, and whose summary the Summary tab offers.
+	Battle StatsBattle()
+	{
+		constexpr ActorId kAtro1 = 0xFF000E80, kAtro2 = 0xFF000E81, kDremora = 0xFF000E82, kEnemyAtro = 0xFF000E83;
+		auto b = Rescue();
+		b.trackSight = true;
+		b.Join(Info(kAtro1, "Flame Atronach", Side::kPlayer, 300, kHero)).info.summon = true;
+		b.Damage(kChief, kAtro1, 60, 0.7f, 105);
+		b.Death(kAtro1, 0, 107);  // dismissed
+		b.Join(Info(kAtro2, "Flame Atronach", Side::kPlayer, 300, kHero)).info.summon = true;
+		b.Find(kAtro2)->joinedAt = 110.0;
+		b.Damage(kChief, kAtro2, 40, 0.6f, 111);
+		b.Join(Info(kDremora, "Dremora Lord", Side::kPlayer, 500, kLydia)).info.summon = true;
+		b.Join(Info(kEnemyAtro, "Storm Atronach", Side::kEnemy, 300, kMage)).info.summon = true;
+		b.Damage(kLydia, kEnemyAtro, 10, 0.9f, 112.5);
+		b.Death(kEnemyAtro, 0, 113);  // its summoner died: gone, not killed
+		// Kaira's sneak attack on the mage: the hit and its blow (112) reported apart, and the game's double report
+		b.SneakAttack(kHero, kMage, 112.2);
+		b.SneakAttack(kHero, kMage, 112.25);
+		return b;
+	}
+
+	void TestStats()
+	{
+		auto       b = StatsBattle();
+		const auto j = Stats::Of(b, "Morndas", { { kHero, "Kaira" }, { kLydia, "Lydia" }, { 0xFF000E90, "Hulda", true } }, {});
+		const auto& party = j["party"];
+		Check(party.size() == 4, "the party: Kaira, her atronachs (one row), Lydia, Lydia's dremora", j.dump());
+		Check(party[0]["name"] == "Kaira" && party[0]["tag"] == "you" && party[0]["master"] == true, "the player first", party[0].dump());
+		Check(party[1]["name"] == "Flame Atronach" && party[1]["summon"] == true && party[1]["summoned"]["times"] == 2 && party[1]["summoned"]["by"] == "Kaira" &&
+				  party[1]["dealt"] == 100 && party[1]["summoned"]["ended"] == "there to the end",
+			"Kaira's two atronachs: one row under her, called up twice, the damage added up, the last one still there", party[1].dump());
+		Check(party[2]["name"] == "Lydia" && party[3]["name"] == "Dremora Lord" && party[3]["summoned"]["by"] == "Lydia", "Lydia, then her dremora", party.dump());
+		Check(party[0]["sneak"] == 1 && party[0]["sneakDamage"] == 80, "one sneak attack (the double report once), its damage the blow it came with", party[0].dump());
+		Check(party[0]["unseen"] == 3, "Kaira's kills nobody saw coming: the mage, the chief, a bandit", party[0].dump());
+		Check(party[0]["kills"] == 3 && party[0]["dealt"] == 580, "kills and damage", party[0].dump());
+		Check(party[0]["rescued"].size() == 1 && party[0]["rescued"][0] == "Lydia (Healing Hands)", "Kaira saved Lydia, with what", party[0].dump());
+		Check(party[2]["savedBy"].size() == 1 && party[2]["savedBy"][0] == "Kaira (Healing Hands)" && party[2]["close"] == 1, "Lydia was saved, and came close once", party[2].dump());
+		Check(j["outcome"] == "won" && j["result"] == "All enemies dead" && j["outcomeWord"] == "Victory", "the outcome", j.dump());
+		bool vanished = false;
+		for (const auto& e : j["enemies"]) vanished |= e["name"] == "Storm Atronach" && e["fate"] == "Vanished";
+		Check(vanished && j["enemyCount"] == "5 enemies, 4 killed", "an enemy's summon gone with its summoner: vanished, not killed", j.dump());
+		Check(j["told"].size() == 3 && j["told"][2]["name"] == "Hulda (a witness)" && j["told"][0]["parts"].size() >= 2, "what each was told, the witness marked", j["told"].dump());
+		Check(j["start"] == "Morndas" && j["place"] == "Bleak Falls Barrow", "the day, and the place", j.dump());
+
+		b.startedClock = 13.55f, b.startedGameHours = 113.55f, b.endedClock = 14.25f, b.endedGameHours = 114.25f;
+		const auto c = Stats::Of(b, "Morndas", {}, {});
+		Check(c["when"] == "Morndas, 1:33 PM to 2:15 PM" && c["length"] == "about 40 minutes" && c["party"][1]["summoned"]["fought"] == "about 35 minutes",
+			"on the game clock: when, how long, how long the summons fought, in game time", c.dump());
+		b.Death(kHero, kChief, 120);
+		Check(Stats::Of(b, "", {}, {})["outcome"] == "lost", "the player fell: lost", "");
+		if (std::getenv("BSM_STATS_JSON")) {
+			nlohmann::json all{ { "labels", Stats::Labels() }, { "battles", nlohmann::json::array({ j, c }) } };
+			all["battles"][1]["id"] = 2;
+			std::printf("%s\n", all.dump().c_str());
+		}
+	}
+
 	void TestGameTime()
 	{
 		Battle b;
@@ -1537,6 +1597,7 @@ int main(int argc, char** argv)
 	TestShoutsAndMostUsed();
 	TestUnseenHealed();
 	TestGameTime();
+	TestStats();
 	TestUnseen();
 	TestDuration();
 	TestEdges();

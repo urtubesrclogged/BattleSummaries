@@ -15,6 +15,14 @@ Function ReportRemembered(Int aiResult) Global Native
 ; A setting read from SkyrimNet's settings page, by its path there; an empty value leaves the ini's value standing.
 Function ApplySetting(String asPath, String asValue) Global Native
 
+; ---- the battle stats page (only with Magelight UI installed) ----
+Bool Function StatsAvailable() Global Native                ; Magelight UI is there: the page can be shown
+Bool Function HasBattleStats() Global Native                ; a battle was fought this session
+Bool Function CanShowStats(Actor akActor) Global Native     ; akActor is one of the player's followers, and there is a battle to show
+Function OpenBattleStats() Global Native
+Function ToggleBattleStats() Global Native
+Function ReportStatsAction(Int aiResult) Global Native     ; what SkyrimNet answered to the ShowBattleStats action
+
 ; ---- for testing and support ----
 String Function GetSummaryText(Actor akActor) Global Native   ; the same summary as plain text
 String Function GetStatus() Global Native                   ; the battle underway, with each participant's running totals

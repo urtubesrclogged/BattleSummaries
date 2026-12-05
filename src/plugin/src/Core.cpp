@@ -1,6 +1,8 @@
 #include "Core.h"
 
 #include <algorithm>
+#include <cmath>
+#include <set>
 
 namespace BSM
 {
@@ -132,7 +134,8 @@ namespace BSM
 			// a spell held on someone reports every frame (about 800 a minute seen for Flames): one blow per attacker per
 			// quarter second is enough for TookHealth, and the oldest go past a limit
 			const ActorId by = a_attacker == a_target ? 0 : a_attacker;
-			if (t->blows.empty() || t->blows.back().by != by || a_now - t->blows.back().at >= 0.25) t->blows.push_back({ by, a_now });
+			if (t->blows.empty() || t->blows.back().by != by || a_now - t->blows.back().at >= 0.25) t->blows.push_back({ by, a_now, a_amount });
+			else t->blows.back().amount += a_amount;
 			if (t->blows.size() > 1024) t->blows.erase(t->blows.begin(), t->blows.begin() + 256);
 		}
 		if (a_attacker != 0 && a_attacker != a_target) {
@@ -225,6 +228,35 @@ namespace BSM
 			carriesDamage = true;
 		}
 		return !carriesDamage;
+	}
+
+	void Battle::SneakAttack(ActorId a_attacker, ActorId a_target, double a_now)
+	{
+		auto* a = Find(a_attacker);
+		if (!a || !Find(a_target)) return;
+		if (std::ranges::any_of(a->sneakHits, [&](const Participant::SneakHit& h) { return h.target == a_target && std::fabs(a_now - h.at) < 0.15; })) return;
+		if (a->sneakHits.size() < 512) a->sneakHits.push_back({ a_target, a_now });
+	}
+
+	float Battle::SneakDamage(const Participant& a_p) const
+	{
+		// the hit event and the health it took are reported apart: a blow within half a second of the hit is its damage
+		float                           sum = 0.0f;
+		std::set<std::pair<ActorId, double>> counted;
+		for (const auto& h : a_p.sneakHits) {
+			const auto* t = Find(h.target);
+			if (!t) continue;
+			for (const auto& b : t->blows) {
+				if (b.by != a_p.info.id || std::fabs(b.at - h.at) > 0.5 || !counted.insert({ h.target, b.at }).second) continue;
+				sum += b.amount;
+			}
+		}
+		return sum;
+	}
+
+	int Battle::UnseenKills(const Participant& a_p) const
+	{
+		return static_cast<int>(std::ranges::count_if(participants, [&](const Participant& v) { return v.killer == a_p.info.id && KilledUnseen(v); }));
 	}
 
 	bool Battle::KilledUnseen(const Participant& a_v) const

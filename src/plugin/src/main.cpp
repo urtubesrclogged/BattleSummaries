@@ -1,6 +1,7 @@
 #include "Papyrus.h"
 #include "Settings.h"
 #include "SkyrimNet.h"
+#include "StatsPage.h"
 #include "Tracker.h"
 
 #include <spdlog/sinks/basic_file_sink.h>
@@ -25,6 +26,7 @@ namespace
 		case SKSE::MessagingInterface::kDataLoaded:
 			BSM::Settings::Load();
 			BSM::Tracker::Install();
+			BSM::StatsPage::Init();
 			break;
 		case SKSE::MessagingInterface::kPreLoadGame:
 			BSM::Tracker::Reset();
@@ -33,6 +35,7 @@ namespace
 		case SKSE::MessagingInterface::kNewGame:
 			BSM::Tracker::Reset();
 			BSM::SkyrimNet::Register();
+			BSM::StatsPage::OnGameLoaded();
 			break;
 		default:
 			break;

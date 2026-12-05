@@ -2,6 +2,7 @@
 
 #include "Perf.h"
 #include "Settings.h"
+#include "StatsPage.h"
 #include "Tracker.h"
 
 namespace BSM
@@ -36,6 +37,16 @@ namespace BSM
 			// on the main thread, which reads the settings
 			SKSE::GetTaskInterface()->AddTask([path = std::move(a_path), value = std::move(a_value)] { Settings::Override(path, value); });
 		}
+		bool        StatsAvailable(Tag*) { return StatsPage::Available(); }
+		bool        HasBattleStats(Tag*) { return StatsPage::HasBattles(); }
+		bool        CanShowStats(Tag*, RE::Actor* a_actor) { return a_actor && a_actor->IsPlayerTeammate() && StatsPage::HasBattles(); }
+		void        OpenBattleStats(Tag*) { StatsPage::Open(); }
+		void        ToggleBattleStats(Tag*) { StatsPage::Toggle(); }
+		void ReportStatsAction(Tag*, std::int32_t a_result)
+		{
+			if (a_result == 0) SKSE::log::info("SkyrimNet: the ShowBattleStats action is registered (followers can open the stats page)");
+			else SKSE::log::error("SkyrimNet: REFUSED to register the ShowBattleStats action (result {})", a_result);
+		}
 		std::string GetVersion(Tag*) { return std::format("{}.{}.{}{}", BSM_VERSION_MAJOR, BSM_VERSION_MINOR, BSM_VERSION_PATCH, *BSM_VERSION_LABEL ? "-" BSM_VERSION_LABEL : ""); }
 	}
 
@@ -56,6 +67,12 @@ namespace BSM
 		REG(ReportRemembered);
 		REG(ApplySetting);
 		REG(GetVersion);
+		REG(StatsAvailable);
+		REG(HasBattleStats);
+		REG(CanShowStats);
+		REG(OpenBattleStats);
+		REG(ToggleBattleStats);
+		REG(ReportStatsAction);
 #undef REG
 		return true;
 	}

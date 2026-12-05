@@ -1,0 +1,334 @@
+#include "StatsPage.h"
+
+#include "MagelightUI_API.h"
+#include "Settings.h"
+#include "Stats.h"
+#include "Text.h"
+
+#include <deque>
+
+namespace BSM::StatsPage
+{
+	namespace
+	{
+		namespace ML = MAGELIGHT_API;
+
+		constexpr std::uint32_t kMinHost = ML::PackVersion(1, 8, 0);  // the API this is written against
+		constexpr std::size_t   kKept = 10;                           // battles listed on the page
+		constexpr auto          kModEvent = "BattleSummaries_OpenStats";
+
+		const ML::MagelightApi4* g_ml{ nullptr };
+		ML::ModId                g_mod{ 0 };
+		std::atomic<bool>        g_available{ false };
+		std::atomic<ML::ViewId>  g_view{ 0 };
+		std::atomic<bool>        g_ready{ false };     // the page's scripts have run
+		std::atomic<bool>        g_wantOpen{ false };  // asked for before the page was ready
+		std::atomic<bool>        g_open{ false };
+
+		std::mutex                                g_lock;  // the battles kept
+		std::deque<std::pair<int, nlohmann::json>> g_battles;  // newest first
+
+		std::filesystem::path PagePath()
+		{
+			return std::filesystem::current_path() / "Data" / "SKSE" / "Plugins" / "BattleSummaries" / "stats.html";
+		}
+
+		// ---- the page ----
+		void Hide()
+		{
+			const auto view = g_view.load();
+			if (!g_ml || !view) return;
+			g_ml->ReleaseUIMode(g_mod);  // a no-op when Magelight UI already ended it
+			g_ml->ShowView(view, false);
+			g_open = false;
+		}
+
+		void Send()
+		{
+			nlohmann::json data;
+			data["labels"] = Stats::Labels();
+			{
+				std::scoped_lock l{ g_lock };
+				auto& list = data["battles"] = nlohmann::json::array();
+				for (const auto& [id, b] : g_battles) list.push_back(b);
+			}
+			const auto script = "bsData(" + data.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) + ")";
+			g_ml->InvokeJS(g_view.load(), script.c_str());
+		}
+
+		void Show()
+		{
+			const auto view = g_view.load();
+			if (!view) return;
+			g_wantOpen = false;
+			Send();
+			g_ml->ShowView(view, true);
+			if (const auto r = g_ml->RequestUIMode(view, ML::kUIModeFlagPause | ML::kUIModeFlagNoTextEntry); r != ML::Result::Ok) {
+				SKSE::log::warn("Stats page: Magelight UI did not give it input ({}{}); closed again", static_cast<int>(r), r == ML::Result::Busy ? ": another mod's page has it" : "");
+				g_ml->ShowView(view, false);
+				return;
+			}
+			g_open = true;
+		}
+
+		// the page's Close button (Magelight UI calls this inside its frame: only its own API from here)
+		void OnClose(ML::ViewId, const char*, void*) { Hide(); }
+
+		void OnEvent(const ML::EventData* a_ev, void*)  // game thread
+		{
+			if (!a_ev) return;
+			const auto view = g_view.load();
+			switch (a_ev->type) {
+			case ML::Event::ViewDomReady:
+			case ML::Event::ViewReloaded:
+				if (a_ev->view != view) return;
+				g_ready = true;
+				if (g_wantOpen) Show();
+				else if (g_open) Send();
+				break;
+			case ML::Event::ViewLoadFailed:
+				if (a_ev->view == view) SKSE::log::error("Stats page: Magelight UI could not load it: {}", a_ev->detail ? a_ev->detail : "");
+				break;
+			case ML::Event::UIModeExited:
+				if (a_ev->view != view) return;
+				if (g_ml) g_ml->ShowView(view, false);  // Escape, B/Y, a load: the page goes with its input
+				g_open = false;
+				break;
+			case ML::Event::UIModeRefused:
+				if (a_ev->view != view) return;
+				SKSE::log::warn("Stats page: Magelight UI refused it input ({})", a_ev->detail ? a_ev->detail : "");
+				if (g_ml) g_ml->ShowView(view, false);
+				g_open = false;
+				break;
+			case ML::Event::RenderDead:
+				SKSE::log::error("Stats page: Magelight UI turned itself off for this session; the page is gone until the game restarts");
+				g_available = false;
+				g_open = false;
+				break;
+			default:
+				break;
+			}
+		}
+
+		bool MakeView()
+		{
+			if (g_view.load()) return true;
+			const auto path = PagePath();
+			if (!std::filesystem::exists(path)) {
+				SKSE::log::error("Stats page: {} is missing", path.string());
+				return false;
+			}
+			const auto      utf8 = path.u8string();
+			const std::string file(utf8.begin(), utf8.end());
+			ML::ViewDesc    vd{};
+			vd.size = sizeof(vd);
+			vd.name = "stats";
+			vd.htmlPath = file.c_str();
+			vd.anchor = ML::Anchor::TopLeft;
+			vd.fullscreen = true;  // the page scales itself to the screen
+			vd.clickThrough = false;
+			vd.startVisible = false;
+			vd.layer = ML::Layer::Panel;
+			ML::ViewId view = 0;
+			if (const auto r = g_ml->CreateViewEx(g_mod, &vd, &view); r != ML::Result::Ok) {
+				SKSE::log::error("Stats page: Magelight UI could not make it ({}: {})", static_cast<int>(r), g_ml->GetLastErrorMessage(g_mod));
+				return false;
+			}
+			if (const auto r = g_ml->RegisterJSListenerEx(view, "bsClose", &OnClose, nullptr); r != ML::Result::Ok) {
+				SKSE::log::error("Stats page: Magelight UI refused its Close ({})", static_cast<int>(r));
+			}
+			g_view = view;
+			SKSE::log::info("Stats page: made on Magelight UI (view {}, {})", view, file);
+			return true;
+		}
+
+		bool Register()
+		{
+			if (g_mod) return true;
+			ML::ModDesc d{};
+			d.size = sizeof(d);
+			d.modId = "BattleSummaries";
+			d.displayName = "Battle Summaries";
+			d.modVersion = ML::PackVersion(BSM_VERSION_MAJOR, BSM_VERSION_MINOR, BSM_VERSION_PATCH);
+			d.minHostVersion = kMinHost;
+			d.callbackThread = ML::CallbackThread::GameThread;
+			d.onEvent = &OnEvent;
+			if (const auto r = g_ml->RegisterMod(&d, &g_mod); r != ML::Result::Ok) {
+				SKSE::log::error("Stats page: Magelight UI refused Battle Summaries ({}); no stats page this session", static_cast<int>(r));
+				g_mod = 0;
+				return false;
+			}
+			return true;
+		}
+
+		// ---- the hotkey: a key name from the settings ("F7", "Shift+K", "Numpad5"), or a DirectInput scan code ----
+		struct Hotkey
+		{
+			std::uint32_t code{ 0 };  // 0 = none
+			bool          shift{ false }, ctrl{ false }, alt{ false };
+		};
+
+		Hotkey Parse(const std::string& a_text)
+		{
+			static const std::map<std::string, std::uint32_t> kNames = [] {
+				std::map<std::string, std::uint32_t> m;
+				const std::uint32_t fkeys[] = { 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58 };
+				for (int i = 0; i < 12; ++i) m["F" + std::to_string(i + 1)] = fkeys[i];
+				const char*         rows[] = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
+				const std::uint32_t starts[] = { 0x10, 0x1E, 0x2C };
+				for (int r = 0; r < 3; ++r) {
+					for (int i = 0; rows[r][i]; ++i) m[std::string(1, rows[r][i])] = starts[r] + i;
+				}
+				for (int i = 1; i <= 9; ++i) m[std::to_string(i)] = 0x01 + i;
+				m["0"] = 0x0B;
+				const std::uint32_t pad[] = { 0x52, 0x4F, 0x50, 0x51, 0x4B, 0x4C, 0x4D, 0x47, 0x48, 0x49 };
+				for (int i = 0; i < 10; ++i) m["NUMPAD" + std::to_string(i)] = pad[i];
+				m["INSERT"] = 0xD2, m["DELETE"] = 0xD3, m["HOME"] = 0xC7, m["END"] = 0xCF, m["PAGEUP"] = 0xC9, m["PAGEDOWN"] = 0xD1;
+				m["TAB"] = 0x0F, m["BACKSPACE"] = 0x0E, m["MINUS"] = 0x0C, m["EQUALS"] = 0x0D, m["PAUSE"] = 0xC5;
+				return m;
+			}();
+			Hotkey      k;
+			std::string rest;
+			for (char c : a_text) {
+				if (c != ' ') rest += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+			}
+			for (;;) {
+				const auto plus = rest.find('+');
+				if (plus == std::string::npos) break;
+				const auto mod = rest.substr(0, plus);
+				if (mod == "SHIFT") k.shift = true;
+				else if (mod == "CTRL" || mod == "CONTROL") k.ctrl = true;
+				else if (mod == "ALT") k.alt = true;
+				else return {};
+				rest = rest.substr(plus + 1);
+			}
+			if (rest.empty()) return {};
+			if (const auto it = kNames.find(rest); it != kNames.end()) k.code = it->second;
+			else if (std::ranges::all_of(rest, [](char c) { return std::isdigit(static_cast<unsigned char>(c)); }) && rest.size() <= 3) k.code = static_cast<std::uint32_t>(std::stoul(rest));
+			else return {};
+			return k;
+		}
+
+		struct Input final : RE::BSTEventSink<RE::InputEvent*>
+		{
+			std::string text;  // the setting last parsed
+			Hotkey      key;
+			bool        shift{ false }, ctrl{ false }, alt{ false };
+
+			RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
+			{
+				if (!a_events || !g_available) return RE::BSEventNotifyControl::kContinue;
+				for (auto* e = *a_events; e; e = e->next) {
+					if (e->GetEventType() != RE::INPUT_EVENT_TYPE::kButton || e->GetDevice() != RE::INPUT_DEVICE::kKeyboard) continue;
+					const auto* b = e->AsButtonEvent();
+					const auto  code = b->GetIDCode();
+					const bool  down = b->IsPressed();
+					if (code == 0x2A || code == 0x36) shift = down;
+					else if (code == 0x1D || code == 0x9D) ctrl = down;
+					else if (code == 0x38 || code == 0xB8) alt = down;
+					if (!b->IsDown()) continue;
+					if (const auto& want = Settings::Get().statsHotkey; want != text) {
+						text = want;
+						key = Parse(want);
+						if (!want.empty()) SKSE::log::info("Stats page: hotkey '{}'{}", want, key.code ? std::format(" (scan code {:#x})", key.code) : ": not a key name this knows");
+					}
+					if (!key.code || code != key.code || shift != key.shift || ctrl != key.ctrl || alt != key.alt) continue;
+					// not while typing in the console or a menu has the game paused (unless it is the page itself)
+					auto* ui = RE::UI::GetSingleton();
+					if (!g_open && ui && (ui->IsMenuOpen(RE::Console::MENU_NAME) || ui->GameIsPaused())) continue;
+					Toggle();
+				}
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
+
+		struct ModEvents final : RE::BSTEventSink<SKSE::ModCallbackEvent>
+		{
+			RE::BSEventNotifyControl ProcessEvent(const SKSE::ModCallbackEvent* a_e, RE::BSTEventSource<SKSE::ModCallbackEvent>*) override
+			{
+				if (a_e && a_e->eventName == kModEvent) SKSE::GetTaskInterface()->AddTask([] { Toggle(); });
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
+	}
+
+	void Init()
+	{
+		g_ml = ML::RequestApi4();
+		if (!g_ml) {
+			SKSE::log::info("Stats page: Magelight UI is not installed; no battle stats page (everything else works as before)");
+			return;
+		}
+		if (g_ml->hostVersionNumber < kMinHost) {
+			SKSE::log::info("Stats page: Magelight UI {} is older than the 1.8.0 it needs; no battle stats page", g_ml->hostVersion ? g_ml->hostVersion : "?");
+			g_ml = nullptr;
+			return;
+		}
+		if (!Register()) {
+			g_ml = nullptr;
+			return;
+		}
+		g_available = true;
+		static Input input;
+		if (auto* dm = RE::BSInputDeviceManager::GetSingleton()) dm->AddEventSink(&input);
+		static ModEvents mods;
+		if (auto* src = SKSE::GetModCallbackEventSource()) src->AddEventSink(&mods);
+		SKSE::log::info("Stats page: Magelight UI {} found; the battle stats page is on (hotkey '{}', mod event {})", g_ml->hostVersion ? g_ml->hostVersion : "?",
+			Settings::Get().statsHotkey, kModEvent);
+	}
+
+	bool Available() { return g_available.load(); }
+
+	void Record(int a_battleId, nlohmann::json a_stats)
+	{
+		if (!Available()) return;
+		{
+			std::scoped_lock l{ g_lock };
+			std::erase_if(g_battles, [&](const auto& b) { return b.first == a_battleId; });
+			g_battles.emplace_front(a_battleId, std::move(a_stats));
+			while (g_battles.size() > kKept) g_battles.pop_back();
+		}
+		if (g_open && g_ready) Send();  // open while a battle closed: show it
+	}
+
+	bool HasBattles()
+	{
+		std::scoped_lock l{ g_lock };
+		return !g_battles.empty();
+	}
+
+	void Open()
+	{
+		if (!Available() || g_open) return;
+		if (!HasBattles()) {
+			SKSE::GetTaskInterface()->AddTask([] {  // the game's own notification (Debug.Notification)
+				if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
+					RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> none;
+					vm->DispatchStaticCall("Debug", "Notification", RE::MakeFunctionArguments(RE::BSFixedString(Text::Get("stats.empty"))), none);
+				}
+			});
+			return;
+		}
+		if (!MakeView()) return;
+		if (g_ready) Show();
+		else g_wantOpen = true;  // shown once its scripts have run (ViewDomReady)
+	}
+
+	void Toggle()
+	{
+		if (g_open) Hide();
+		else Open();
+	}
+
+	void OnGameLoaded()
+	{
+		if (!Available()) return;
+		auto* dh = RE::TESDataHandler::GetSingleton();
+		if (!dh || !dh->LookupModByName("vrik.esp")) return;
+		auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+		if (!vm) return;
+		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> none;
+		vm->DispatchStaticCall("BattleSummaries_Stats", "RegisterGesture", RE::MakeFunctionArguments(), none);
+		SKSE::log::info("Stats page: offered to VRIK as a gesture action (mod event {})", kModEvent);
+	}
+}

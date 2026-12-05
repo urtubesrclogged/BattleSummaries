@@ -22,6 +22,7 @@ namespace BSM::Settings
 		bool  showShouts{ false };     // the shouts used in the battle, by whom
 		bool  showMostUsed{ false };  // each of the party's most used weapon and spell
 		bool  gameTime{ true };       // the battle's time on the game clock; off: its length in real time
+		std::string statsHotkey;      // opens the battle stats page (Magelight UI only): "F7", "Shift+K"; empty = none
 
 		bool  rememberEvent{ true };    // register one persistent SkyrimNet event per significant battle
 		int   minEnemies{ 3 };

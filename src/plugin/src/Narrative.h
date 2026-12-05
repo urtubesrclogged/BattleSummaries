@@ -46,6 +46,9 @@ namespace BSM
 	// an hour of the day (0-24) on a 12-hour clock: "1:33 PM"
 	[[nodiscard]] std::string ClockText(float a_hourOfDay);
 
+	// A fighter's name as the party knows it, told apart from others of the same name ("The second Troll").
+	[[nodiscard]] std::string FighterName(const Battle& a_battle, ActorId a_id);
+
 	// The summary as plain text, for logs and debugging.
 	[[nodiscard]] std::string SummaryText(const Summary& a_summary);
 

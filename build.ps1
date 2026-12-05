@@ -19,7 +19,7 @@ function NeedWin([string]$key) { return (Need $key).Replace('/', '\') }  # cmd /
 if (-not $Only -or $Only -eq "papyrus") {
   New-Item -ItemType Directory -Force "$root\build\papyrus" | Out-Null
   Push-Location "$root\src\papyrus"
-  & (Need "CAPRICA") --game skyrim --import headers --import . --flags (Need "PAPYRUS_FLAGS") --output "$root\build\papyrus" BattleSummaries_Native.psc BattleSummaries_SkyrimNet.psc
+  & (Need "CAPRICA") --game skyrim --import headers --import . --flags (Need "PAPYRUS_FLAGS") --output "$root\build\papyrus" BattleSummaries_Native.psc BattleSummaries_SkyrimNet.psc BattleSummaries_Stats.psc
   $rc = $LASTEXITCODE
   Pop-Location
   if ($rc -ne 0) { throw "Caprica failed" }

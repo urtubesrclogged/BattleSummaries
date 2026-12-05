@@ -104,6 +104,16 @@ namespace BSM::Settings
 	void Override(const std::string& a_path, const std::string& a_value)
 	{
 		if (a_value.empty()) return;
+		if (a_path == "stats.hotkey") {
+			// a key name; "none" or "off" for no key (an empty field is "not set": the ini's value stands)
+			std::string key = a_value;
+			std::string low = key;
+			std::ranges::transform(low, low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			if (low == "none" || low == "off") key.clear();
+			if (key != g_data.statsHotkey) SKSE::log::info("Settings: {} = '{}' (from SkyrimNet's settings page)", a_path, key);
+			g_data.statsHotkey = key;
+			return;
+		}
 		std::string v = a_value;
 		std::ranges::transform(v, v.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		const bool on = v == "true" || v == "1" || v == "yes" || v == "on";
@@ -167,6 +177,7 @@ namespace BSM::Settings
 			d.showShouts = ini.GetBoolValue("Summary", "bShowShouts", d.showShouts);
 			d.showMostUsed = ini.GetBoolValue("Summary", "bShowMostUsed", d.showMostUsed);
 			d.gameTime = ini.GetBoolValue("Summary", "bGameTime", d.gameTime);
+			d.statsHotkey = ini.GetValue("Stats", "sHotkey", d.statsHotkey.c_str());
 			d.maxOthers = static_cast<int>(ini.GetLongValue("Summary", "iMaxCompanionLines", d.maxOthers));
 			d.maxEffects = static_cast<int>(ini.GetLongValue("Summary", "iMaxEffectsPerList", d.maxEffects));
 

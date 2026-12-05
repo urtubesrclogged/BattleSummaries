@@ -8,6 +8,8 @@ LICENSE and LICENSE-CONTENT.md). It builds on the following work by others.
 | File | From | License / terms |
 |---|---|---|
 | `src/papyrus/headers/*.psc` | Compile-time declarations of scripts from Skyrim (Actor, Form, Game, ...) and SkyrimNet (SkyrimNetApi) | Function and type signatures, there so this mod's scripts compile. No implementation is included; each script belongs to its own author (Bethesda Softworks; the SkyrimNet developer). Not covered by this mod's licenses. |
+| `src/papyrus/headers/VRIK.psc` | Compile-time declaration of the one VRIK Player Avatar function this mod calls (VrikAddGestureAction) | A signature only; VRIK is its author's (prog0111). Not covered by this mod's licenses. |
+| `src/plugin/src/MagelightUI_API.h` | Magelight UI's public API header (Severause) | MIT, as published with Magelight UI for other plugins to compile against |
 
 ## Linked into BattleSummaries.dll, or used at build time
 
@@ -23,7 +25,8 @@ LICENSE and LICENSE-CONTENT.md). It builds on the following work by others.
 
 ## Runtime requirements (installed by the player, not redistributed)
 
-SKSE / SKSE VR, Address Library for SKSE Plugins (VR: VR Address Library for SKSEVR) and SkyrimNet. Each is the work
+SKSE / SKSE VR, Address Library for SKSE Plugins (VR: VR Address Library for SKSEVR) and SkyrimNet; optionally
+Magelight UI (the battle stats page) and VRIK (its gesture). Each is the work
 of its own authors and under its own terms.
 
 `TESV_Papyrus_Flags.flg` is Bethesda's file from the Creation Kit; it is not included - point `PAPYRUS_FLAGS` in

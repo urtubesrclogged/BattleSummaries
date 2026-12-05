@@ -107,6 +107,7 @@ namespace BSM
 		{
 			ActorId by;  // as in damageFrom
 			double  at;
+			float   amount{ 0.0f };  // what it took (blows from one attacker within a quarter second are one)
 		};
 		std::vector<Blow> blows;  // every loss of health, when it came: what a damage effect took is read from these
 
@@ -157,6 +158,16 @@ namespace BSM
 		// used which weapon and spell.
 		std::vector<ItemUse>    weapons;
 		std::vector<ItemUse>    spells;
+
+		// For the battle stats page (only kept with Magelight UI): sneak attacks this one landed (the game's own sneak
+		// attack, a hit flagged as one), and when they came into the battle.
+		struct SneakHit
+		{
+			ActorId target;
+			double  at;
+		};
+		std::vector<SneakHit> sneakHits;
+		double                joinedAt{ -1.0 };  // -1 = not known (the battle's start stands)
 
 		// Fought the player's side directly (traded a blow, a kill or a hostile spell with one of them)...
 		// seen with a weapon, spell or fists raised during the battle
@@ -269,6 +280,12 @@ namespace BSM
 		void Shouted(ActorId a_id, const std::string& a_shout, double a_now);
 		// a_spell: a spell cast; else a blow that landed, struck with this weapon (one swing that struck two is one use)
 		void Used(ActorId a_id, const std::string& a_name, bool a_spell, double a_now);
+		// a hit a_attacker landed as a sneak attack (the game's flag); the one swing that struck it twice is one
+		void SneakAttack(ActorId a_attacker, ActorId a_target, double a_now);
+		// the health their sneak attacks took: their blows on each target within a moment of each sneak hit
+		[[nodiscard]] float SneakDamage(const Participant& a_p) const;
+		// the kills a_p made that the one killed never saw coming (KilledUnseen)
+		[[nodiscard]] int UnseenKills(const Participant& a_p) const;
 		[[nodiscard]] bool Fought(const Participant& a_p) const;  // did anything hostile in this battle
 		// Something in this battle reached them: a blow, a death, or a harmful effect that took hold (an aura is none).
 		[[nodiscard]] bool Touched(const Participant& a_p) const;

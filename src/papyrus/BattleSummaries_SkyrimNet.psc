@@ -11,6 +11,20 @@ Function Register() Global
 	Int r = SkyrimNetApi.RegisterDecorator("battle_summary", "BattleSummaries_SkyrimNet", "GetSummary")
 	BattleSummaries_Native.ReportRegistered(r)   ; into BattleSummaries.log: 0 = registered
 	ReadSettings()
+	; the battle stats page, only when Magelight UI is installed: a follower can open it when asked how the fight went
+	If BattleSummaries_Native.StatsAvailable()
+		Int a = SkyrimNetApi.RegisterAction("ShowBattleStats", "Show {{ player.name }} the battle stats for the recent fights: who dealt and took the damage, the kills and the close calls. Use only when {{ player.name }} asks to see how the last fight went, the battle stats or a report of the fight.", 			"BattleSummaries_SkyrimNet", "ShowStats_IsEligible", "BattleSummaries_SkyrimNet", "ShowStats_Execute", "", "PAPYRUS", 1, "")
+		BattleSummaries_Native.ReportStatsAction(a)
+	EndIf
+EndFunction
+
+; ShowBattleStats: offered to the player's followers, and only when a battle has been fought this session
+Bool Function ShowStats_IsEligible(Actor akActor, String contextJson, String paramsJson) Global
+	Return BattleSummaries_Native.CanShowStats(akActor)
+EndFunction
+
+Function ShowStats_Execute(Actor akActor, String contextJson, String paramsJson) Global
+	BattleSummaries_Native.OpenBattleStats()
 EndFunction
 
 ; What the player set on SkyrimNet's settings page (config/plugins/BattleSummaries/manifest.yaml lists the fields).
@@ -18,7 +32,7 @@ EndFunction
 ; the ini's value stands.
 Function ReadSettings() Global
 	String c = "Plugin_BattleSummaries"
-	String[] paths = new String[12]
+	String[] paths = new String[13]
 	paths[0] = "summary.ignore_friendly_fire"
 	paths[1] = "summary.show_numbers"
 	paths[2] = "summary.game_hours"
@@ -31,6 +45,7 @@ Function ReadSettings() Global
 	paths[9] = "summary.shouts"
 	paths[10] = "summary.most_used"
 	paths[11] = "summary.game_time"
+	paths[12] = "stats.hotkey"
 	Int i = 0
 	While i < paths.Length
 		BattleSummaries_Native.ApplySetting(paths[i], SkyrimNetApi.GetConfigString(c, paths[i], ""))

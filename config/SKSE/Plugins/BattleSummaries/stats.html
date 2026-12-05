@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Stats</title>
+<style>
+	/* The battle stats page, shown by Magelight UI (BattleSummaries.dll sends the data: bsData({labels, battles})).
+	   The panel is fixed at 1280x760, scaled to the screen, and never scrolls (VR): long lists page instead.
+	   Its look: cold iron and frost, ember for harm, green for healing. */
+	:root {
+		--bg: #101317;
+		--panel: #171b21;
+		--panel2: #1d222a;
+		--line: #2c333d;
+		--line2: #3a4350;
+		--text: #d9dee6;
+		--dim: #8b95a3;
+		--faint: #5d6774;
+		--frost: #9fc3d9;
+		--ember: #d2694a;
+		--heal: #6fae7f;
+		--taken: #8e96a3;
+		--gold: #d8b46a;
+		--serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+		--sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+	}
+	* { box-sizing: border-box; }
+	html, body { margin: 0; height: 100%; background: rgba(4,6,8,.72); color: var(--text); font-family: var(--sans); }
+	body { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+	#stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 760px; transform-origin: center center; }
+	.panel {
+		width: 1280px; height: 760px; display: grid; grid-template-columns: 260px 1fr; grid-template-rows: 92px 1fr 52px;
+		background: linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%);
+		border: 1px solid var(--line2); border-radius: 6px; overflow: hidden;
+		box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(159,195,217,.08);
+	}
+
+	/* header */
+	header { grid-column: 1 / 3; display: flex; align-items: center; gap: 22px; padding: 0 26px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #1c2129, #161a20); }
+	.brand { font-family: var(--serif); font-variant: small-caps; letter-spacing: .08em; color: var(--frost); font-size: 15px; width: 210px; line-height: 1.2; }
+	.brand b { display: block; font-size: 22px; color: var(--text); font-weight: 600; letter-spacing: .04em; }
+	.title { flex: 1; min-width: 0; }
+	.title h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 27px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.title .meta { color: var(--dim); font-size: 15px; margin-top: 4px; }
+	.title .meta span + span::before { content: "·"; margin: 0 9px; color: var(--faint); }
+	.outcome { font-family: var(--serif); font-variant: small-caps; letter-spacing: .1em; font-size: 18px; padding: 8px 18px; border-radius: 4px; border: 1px solid; }
+	.outcome.won { color: var(--heal); border-color: rgba(111,174,127,.5); background: rgba(111,174,127,.08); }
+	.outcome.lost { color: var(--ember); border-color: rgba(210,105,74,.5); background: rgba(210,105,74,.08); }
+	.outcome.off { color: var(--dim); border-color: var(--line2); }
+
+	/* battle list */
+	aside { grid-row: 2 / 4; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: rgba(0,0,0,.15); }
+	aside h2, .section { font-family: var(--serif); font-variant: small-caps; letter-spacing: .12em; font-size: 14px; color: var(--faint); margin: 16px 18px 8px; font-weight: 600; }
+	.battles { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 12px; }
+	.battle { padding: 10px 12px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; height: 74px; }
+	.battle:hover { background: var(--panel2); }
+	.battle.on { background: var(--panel2); border-color: var(--line2); box-shadow: inset 3px 0 0 var(--frost); }
+	.battle .where { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.battle .when { font-size: 13px; color: var(--dim); margin-top: 3px; }
+	.battle .res { font-size: 13px; margin-top: 3px; }
+	.res.won { color: var(--heal); } .res.lost { color: var(--ember); } .res.off { color: var(--dim); }
+	.pager { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 14px; color: var(--dim); font-size: 14px; }
+	button.pg { width: 52px; height: 40px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); border-radius: 4px; font-size: 18px; cursor: pointer; }
+	button.pg:disabled { opacity: .3; cursor: default; }
+
+	/* tabs */
+	main { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 0 24px; }
+	.tabs { display: flex; gap: 8px; padding: 14px 0 12px; align-items: center; }
+	.tab { height: 42px; padding: 0 24px; font-size: 16px; background: transparent; color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; cursor: pointer; font-family: var(--sans); }
+	.tab.on { color: var(--text); background: var(--panel2); border-color: var(--frost); }
+	.tabs .spacer { flex: 1; }
+	.view { flex: 1; min-height: 0; display: none; }
+	.view.on { display: flex; flex-direction: column; }
+
+	/* Party A: table + detail */
+	table { width: 100%; border-collapse: collapse; font-size: 16px; }
+	th { text-align: right; font-weight: 500; color: var(--faint); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; padding: 0 10px 8px; border-bottom: 1px solid var(--line); }
+	th:first-child, td:first-child { text-align: left; }
+	td { padding: 0 10px; height: 46px; border-bottom: 1px solid rgba(44,51,61,.6); text-align: right; font-variant-numeric: tabular-nums; }
+	tr.row { cursor: pointer; }
+	tr.row:hover td { background: rgba(255,255,255,.02); }
+	tr.row.on td { background: rgba(159,195,217,.07); }
+	tr.row.on td:first-child { box-shadow: inset 3px 0 0 var(--frost); }
+	.who { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+	td:first-child { width: 200px; }
+	.who small { color: var(--faint); font-size: 12px; }
+	tr.summon td:first-child .who { padding-left: 18px; color: var(--dim); }
+	tr.summon td:first-child .who::before { content: "↳"; color: var(--faint); margin-right: 2px; }
+	tr.summon td { height: 40px; font-size: 15px; }
+	.bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+	.bar i { display: block; height: 8px; border-radius: 2px; background: var(--ember); min-width: 2px; }
+	.bar.heal i { background: var(--heal); }
+	.bar.taken i { background: var(--taken); }
+	.bar .track { width: 70px; height: 8px; background: rgba(255,255,255,.04); border-radius: 2px; display: flex; justify-content: flex-end; }
+	.pct { color: var(--faint); font-size: 13px; width: 38px; text-align: right; }
+	.zero { color: var(--faint); }
+	.kills { color: var(--text); }
+	.detail { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+	.card { background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 12px 14px; min-height: 0; }
+	.card h3 { margin: 0 0 8px; font-family: var(--serif); font-variant: small-caps; letter-spacing: .1em; font-size: 14px; color: var(--frost); font-weight: 600; }
+	.kv { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding: 3px 0; }
+	.kv span:first-child { color: var(--dim); }
+	.kv span:last-child { text-align: right; }
+	.note { font-size: 14px; color: var(--dim); line-height: 1.45; }
+	.note b { color: var(--text); font-weight: 500; }
+
+	/* enemies */
+	.fate.killed { color: var(--text); }
+	.fate.fled { color: var(--gold); }
+	.fate.alive { color: var(--dim); }
+	.foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 10px 0 0; color: var(--dim); font-size: 14px; }
+	.foot .pages { display: flex; gap: 8px; align-items: center; }
+
+	/* summary */
+	.told { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; color: var(--dim); font-size: 15px; }
+	.told button { height: 38px; padding: 0 16px; background: transparent; color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; font-size: 15px; cursor: pointer; }
+	.told button.on { color: var(--text); border-color: var(--frost); background: var(--panel2); }
+	.summary { flex: 1; min-height: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 18px 22px; font-family: var(--serif); font-size: 17px; line-height: 1.55; color: #cfd5dd; overflow: hidden; }
+	.summary .head { font-family: var(--sans); font-size: 12px; letter-spacing: .14em; color: var(--faint); margin-bottom: 8px; }
+	.summary p { margin: 0 0 6px; }
+	.summary .sub { font-family: var(--sans); font-size: 13px; letter-spacing: .08em; color: var(--frost); margin: 12px 0 4px; text-transform: uppercase; }
+
+	/* footer */
+	footer { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
+	footer button { height: 36px; padding: 0 22px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 4px; font-size: 15px; cursor: pointer; }
+	.tabs .pages, .told .pages { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 14px; }
+	.told .spacer { flex: 1; }
+	.summary > * { display: none; }
+	.summary > .shown { display: block; }
+	.empty { grid-column: 2; display: flex; align-items: center; justify-content: center; color: var(--dim); font-family: var(--serif); font-size: 20px; }
+</style>
+</head>
+<body>
+<div id="stage">
+	<div class="panel">
+		<header>
+			<div class="brand"><span id="l-brand"></span><b id="l-title"></b></div>
+			<div class="title">
+				<h1 id="b-title"></h1>
+				<div class="meta" id="b-meta"></div>
+			</div>
+			<div class="outcome" id="b-outcome"></div>
+		</header>
+
+		<aside>
+			<h2 id="l-session"></h2>
+			<div class="battles" id="battles"></div>
+			<div class="pager">
+				<button class="pg" id="bl-prev">&lsaquo;</button>
+				<span id="bl-page"></span>
+				<button class="pg" id="bl-next">&rsaquo;</button>
+			</div>
+		</aside>
+
+		<div class="empty" id="empty"></div>
+		<main id="main">
+			<div class="tabs">
+				<button class="tab on" data-tab="party" id="l-tab_party"></button>
+				<button class="tab" data-tab="enemies" id="l-tab_enemies"></button>
+				<button class="tab" data-tab="summary" id="l-tab_summary"></button>
+				<div class="spacer"></div>
+				<div class="pages" id="pa-pages"><button class="pg" id="pa-prev">&lsaquo;</button><span id="pa-page"></span><button class="pg" id="pa-next">&rsaquo;</button></div>
+			</div>
+
+			<section class="view on" id="v-party">
+				<table>
+					<thead><tr><th id="l-col_member"></th><th id="l-col_dealt"></th><th id="l-col_taken"></th><th id="l-col_healed"></th><th id="l-col_kills"></th><th id="l-col_unseen"></th><th id="l-col_close"></th></tr></thead>
+					<tbody id="party-rows"></tbody>
+				</table>
+				<div class="detail" id="detail"></div>
+			</section>
+
+			<section class="view" id="v-enemies">
+				<table>
+					<thead><tr><th id="l-col_enemy"></th><th id="l-col_fate"></th><th id="l-col_enemy_taken"></th><th id="l-col_top"></th><th id="l-col_enemy_dealt"></th></tr></thead>
+					<tbody id="enemy-rows"></tbody>
+				</table>
+				<div class="foot">
+					<span id="enemy-count"></span>
+					<div class="pages"><button class="pg" id="en-prev">&lsaquo;</button><span id="en-page"></span><button class="pg" id="en-next">&rsaquo;</button></div>
+				</div>
+			</section>
+
+			<section class="view" id="v-summary">
+				<div class="told"><span id="l-told_to"></span><span id="told"></span><span class="spacer"></span>
+					<div class="pages"><button class="pg" id="su-prev">&lsaquo;</button><span id="su-page"></span><button class="pg" id="su-next">&rsaquo;</button></div></div>
+				<div class="summary" id="summary"></div>
+			</section>
+		</main>
+
+		<footer>
+			<span id="l-footer"></span>
+			<button id="close"></button>
+		</footer>
+	</div>
+</div>
+
+<script>
+// Filled by BattleSummaries.dll: bsData({labels: {key: text}, battles: [newest first]}). Every word on the page comes
+// from labels (the player's BattleSummaries_Text.ini can reword them); names and places are the game's.
+let L = {}, BATTLES = [];
+let curId = null, bPage = 0, pPage = 0, ePage = 0, sPage = 0, sel = 0, toldTo = null, tab = "party";
+const PER_BATTLE_PAGE = 5, PER_PARTY_PAGE = 6, PER_ENEMY_PAGE = 8;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = n => Number(n || 0).toLocaleString("en-US");
+// a label with its {placeholders} filled (values escaped; the label itself is escaped too)
+const T = (k, v) => esc(L[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+const dash = '<span class="zero">&ndash;</span>';
+const names = list => list.map(esc).join(", ");
+
+function bsData(d) {
+	L = d.labels || {};
+	BATTLES = d.battles || [];
+	for (const el of document.querySelectorAll("[id^='l-']")) el.innerHTML = T(el.id.slice(2));
+	$("close").innerHTML = T("close");
+	$("empty").innerHTML = T("empty");
+	if (!BATTLES.some(b => b.id === curId)) { curId = BATTLES.length ? BATTLES[0].id : null; bPage = pPage = ePage = sPage = sel = 0; }
+	render();
+}
+window.bsData = bsData;
+
+function pager(prefix, page, pages) {
+	$(prefix + "-page").innerHTML = T("page", { page: page + 1, pages });
+	$(prefix + "-prev").disabled = page === 0;
+	$(prefix + "-next").disabled = page >= pages - 1;
+}
+
+function render() {
+	const empty = !BATTLES.length;
+	$("empty").style.display = empty ? "" : "none";
+	$("main").style.display = empty ? "none" : "";
+	document.querySelector("aside").style.visibility = empty ? "hidden" : "";
+	document.querySelector("header .title").style.visibility = empty ? "hidden" : "";
+	$("b-outcome").style.display = empty ? "none" : "";
+	if (empty) return;
+	const cur = BATTLES.findIndex(b => b.id === curId), b = BATTLES[cur];
+
+	// header
+	$("b-title").textContent = b.place;
+	$("b-meta").innerHTML = (b.when ? `<span>${esc(b.when)}</span>` : "") + `<span>${esc(b.length)}</span>` +
+		(b.clashes > 1 ? `<span>${T("clashes", { count: b.clashes })}</span>` : "") + `<span>${esc(b.result)}</span>`;
+	const o = $("b-outcome"); o.textContent = b.outcomeWord; o.className = "outcome " + b.outcome;
+
+	// the battles of this session
+	const bPages = Math.max(1, Math.ceil(BATTLES.length / PER_BATTLE_PAGE));
+	bPage = Math.min(bPage, bPages - 1);
+	$("battles").innerHTML = BATTLES.slice(bPage * PER_BATTLE_PAGE, (bPage + 1) * PER_BATTLE_PAGE).map(x =>
+		`<div class="battle ${x.id === curId ? "on" : ""}" data-id="${x.id}"><div class="where">${esc(x.place)}</div><div class="when">${esc(x.start || x.length)}</div><div class="res ${x.outcome}">${esc(x.result)}</div></div>`).join("");
+	pager("bl", bPage, bPages);
+
+	// party: the table, a page at a time, and the chosen row's boxes
+	const party = b.party || [];
+	sel = Math.min(sel, Math.max(0, party.length - 1));
+	const pPages = Math.max(1, Math.ceil(party.length / PER_PARTY_PAGE));
+	pPage = Math.min(pPage, pPages - 1);
+	const total = k => party.reduce((s, p) => s + (p[k] || 0), 0);
+	const maxOf = k => Math.max(1, ...party.map(p => p[k] || 0));
+	const barCell = (v, k, cls) => v ? `<div class="bar ${cls}"><span>${fmt(v)}</span><span class="pct">${Math.round(v * 100 / Math.max(1, total(k)))}%</span><span class="track"><i style="width:${Math.round(v * 70 / maxOf(k))}px"></i></span></div>` : dash;
+	$("party-rows").innerHTML = party.slice(pPage * PER_PARTY_PAGE, (pPage + 1) * PER_PARTY_PAGE).map((p, j) => {
+		const i = pPage * PER_PARTY_PAGE + j;
+		return `<tr class="row ${p.summon ? "summon" : ""} ${i === sel ? "on" : ""}" data-i="${i}">
+		<td><div class="who">${esc(p.name)} <small>${esc(p.tag)}</small></div></td>
+		<td>${barCell(p.dealt, "dealt", "")}</td><td>${barCell(p.taken, "taken", "taken")}</td><td>${barCell(p.healed, "healed", "heal")}</td>
+		<td class="kills">${p.kills || dash}</td><td>${p.unseen || dash}</td><td>${p.close || dash}</td></tr>`;
+	}).join("");
+	$("pa-pages").style.visibility = tab === "party" && pPages > 1 ? "" : "hidden";
+	pager("pa", pPage, pPages);
+	$("detail").innerHTML = party.length ? detail(party, sel) : "";
+
+	// enemies
+	const enemies = b.enemies || [];
+	const ePages = Math.max(1, Math.ceil(enemies.length / PER_ENEMY_PAGE));
+	ePage = Math.min(ePage, ePages - 1);
+	$("enemy-rows").innerHTML = enemies.slice(ePage * PER_ENEMY_PAGE, (ePage + 1) * PER_ENEMY_PAGE).map(e =>
+		`<tr><td>${esc(e.name)}</td><td class="fate ${e.state === "dead" ? "killed" : "alive"}">${esc(e.fate)}</td><td>${e.taken ? fmt(e.taken) : dash}</td><td>${e.top ? esc(e.top) : dash}</td><td>${e.dealt ? fmt(e.dealt) : dash}</td></tr>`).join("");
+	$("enemy-count").innerHTML = esc(b.enemyCount);
+	pager("en", ePage, ePages);
+
+	// what each was told
+	const told = b.told || [];
+	if (!told.some(t => t.name === toldTo)) { toldTo = told.length ? told[0].name : null; sPage = 0; }
+	$("told").innerHTML = told.map((t, i) => `<button class="${t.name === toldTo ? "on" : ""}" data-n="${i}">${esc(t.name)}</button>`).join("");
+	const t = told.find(x => x.name === toldTo);
+	$("summary").innerHTML = t ? t.parts.map((part, i) => `<div class="${i === 0 ? "head" : "sub"}">${esc(part.head)}</div>` + part.lines.map(l => `<p>${esc(l)}</p>`).join("")).join("") : "";
+	pageSummary();
+}
+
+// the chosen party row: most used, stealth, summons, saves
+function detail(party, i) {
+	const p = party[i];
+	const most = (u) => u ? `${esc(u[0])} (${u[1]})` : "&ndash;";
+	const shouts = p.shouts && p.shouts.length ? p.shouts.map(s => `${esc(s[0])} ${T("times", { count: s[1] })}`).join(", ") : "&ndash;";
+	let summons;
+	if (p.summon && p.summoned) {
+		const s = p.summoned;
+		summons = (s.by ? `<div class="kv"><span>${T("summoned_by")}</span><span>${esc(s.by)}</span></div>` : "") +
+			`<div class="kv"><span>${T("times_summoned")}</span><span>${s.times}</span></div>` +
+			`<div class="kv"><span>${T("summon_fought")}</span><span>${esc(s.fought)}</span></div>` +
+			`<div class="kv"><span>${T("summon_ended")}</span><span>${esc(s.ended)}</span></div>`;
+	} else {
+		const mine = [];   // the summon rows that follow this fighter's own row
+		for (let j = i + 1; j < party.length && party[j].summon; j++) mine.push(party[j]);
+		summons = mine.length
+			? mine.map(m => `<div class="kv"><span>${esc(m.name)}${m.summoned && m.summoned.times > 1 ? " " + T("times", { count: m.summoned.times }) : ""}</span><span>${T("summon_line", { damage: fmt(m.dealt), kills: m.kills })}</span></div>`).join("") +
+			  `<div class="note" style="margin-top:6px">${T("with_summons", { damage: "<b>" + fmt(p.dealt + mine.reduce((s, m) => s + m.dealt, 0)) + "</b>", kills: "<b>" + (p.kills + mine.reduce((s, m) => s + m.kills, 0)) + "</b>" })}</div>`
+			: `<div class="note">${T("no_summons")}</div>`;
+	}
+	const saves = [];
+	if (p.rescued && p.rescued.length) saves.push(T("saved", { names: "<b>" + names(p.rescued) + "</b>" }));
+	if (p.savedBy && p.savedBy.length) saves.push(T("saved_by", { names: "<b>" + names(p.savedBy) + "</b>" }));
+	return `
+		<div class="card"><h3>${T("box_most", { name: esc(p.name) })}</h3>
+			<div class="kv"><span>${T("most_weapon")}</span><span>${most(p.weapon)}</span></div>
+			<div class="kv"><span>${T("most_spell")}</span><span>${most(p.spell)}</span></div>
+			<div class="kv"><span>${T("most_shouts")}</span><span>${shouts}</span></div></div>
+		<div class="card"><h3>${T("box_stealth")}</h3>
+			<div class="kv"><span>${T("sneak_attacks")}</span><span>${p.sneak || "&ndash;"}</span></div>
+			<div class="kv"><span>${T("sneak_damage")}</span><span>${p.sneakDamage ? fmt(p.sneakDamage) : "&ndash;"}</span></div>
+			<div class="kv"><span>${T("unseen_kills")}</span><span>${p.unseen || "&ndash;"}</span></div></div>
+		<div class="card"><h3>${T("box_summons")}</h3>${summons}</div>
+		<div class="card"><h3>${T("box_saves")}</h3><div class="note">${saves.length ? saves.join("<br>") : T("no_saves")}</div></div>`;
+}
+
+// the summary never scrolls: its paragraphs are dealt into pages that fit the box
+function pageSummary() {
+	const box = $("summary"), kids = [...box.children];
+	const visible = $("v-summary").classList.contains("on");
+	if (!visible || !kids.length) { kids.forEach(k => k.classList.add("shown")); $("su-page").parentNode.style.visibility = "hidden"; return; }
+	kids.forEach(k => k.classList.add("shown"));
+	const style = getComputedStyle(box);
+	const avail = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+	const pageOf = [];
+	let page = 0, top = kids[0].offsetTop;
+	for (const k of kids) {
+		if (k.offsetTop + k.offsetHeight - top > avail && k.offsetTop > top) { page++; top = k.offsetTop; }
+		pageOf.push(page);
+	}
+	// a heading never ends a page on its own
+	for (let i = kids.length - 2; i >= 0; i--) if (!kids[i].matches("p") && pageOf[i + 1] !== pageOf[i]) pageOf[i] = pageOf[i + 1];
+	const pages = Math.max(...pageOf) + 1;
+	sPage = Math.min(sPage, pages - 1);
+	kids.forEach((k, i) => k.classList.toggle("shown", pageOf[i] === sPage));
+	$("su-page").parentNode.style.visibility = pages > 1 ? "" : "hidden";
+	pager("su", sPage, pages);
+}
+
+document.addEventListener("click", ev => {
+	const t = ev.target.closest("[data-id], [data-i], [data-tab], [data-n], button.pg, #close");
+	if (!t || t.disabled) return;
+	if (t.id === "close") { if (window.bsClose) window.bsClose(""); return; }
+	if (t.dataset.id !== undefined) { curId = +t.dataset.id; sel = pPage = ePage = sPage = 0; toldTo = null; }
+	else if (t.dataset.i !== undefined) sel = +t.dataset.i;
+	else if (t.dataset.tab) {
+		tab = t.dataset.tab; sPage = 0;
+		document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+		document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + tab));
+	}
+	else if (t.dataset.n !== undefined) { toldTo = (BATTLES.find(b => b.id === curId).told[+t.dataset.n] || {}).name; sPage = 0; }
+	else if (t.id === "bl-prev") bPage--; else if (t.id === "bl-next") bPage++;
+	else if (t.id === "pa-prev") { pPage--; sel = pPage * PER_PARTY_PAGE; } else if (t.id === "pa-next") { pPage++; sel = pPage * PER_PARTY_PAGE; }
+	else if (t.id === "en-prev") ePage--; else if (t.id === "en-next") ePage++;
+	else if (t.id === "su-prev") sPage--; else if (t.id === "su-next") sPage++;
+	render();
+});
+
+function fit() { const s = Math.min(window.innerWidth / 1300, window.innerHeight / 780, 1.5); $("stage").style.transform = `translate(-50%, -50%) scale(${s})`; }
+window.addEventListener("resize", fit);
+fit();
+render();
+</script>
+</body>
+</html>

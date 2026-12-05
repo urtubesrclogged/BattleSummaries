@@ -6,6 +6,8 @@
 #include "Perf.h"
 #include "Settings.h"
 #include "SkyrimNet.h"
+#include "Stats.h"
+#include "StatsPage.h"
 #include "Text.h"
 
 #include <nlohmann/json.hpp>
@@ -55,6 +57,7 @@ namespace BSM::Tracker
 			float      amount{ 0.0f };
 			float      pct{ -1.0f };
 			RE::FormID effect{ 0 };
+			std::uint32_t flags{ 0 };  // kSight: the hit's own flags (a sneak attack among them)
 			std::uintptr_t source{ 0 };  // kDamage: the hook's second argument as it came, never dereferenced there
 			double     at{ 0.0 };
 		};
@@ -619,7 +622,10 @@ namespace BSM::Tracker
 					p.info.summon ? std::format(", summoned (master {:08X})", p.info.master) : std::string());
 				ScanInjuries(a_actor, true, Now());
 				auto* joined = g_current->Find(key);
-				if (joined) SampleIntent(a_actor, *joined);
+				if (joined) {
+					joined->joinedAt = Now();
+					SampleIntent(a_actor, *joined);
+				}
 				return joined;
 			}
 			return &p;
@@ -653,6 +659,30 @@ namespace BSM::Tracker
 					}
 				}
 			}
+		}
+
+		// The battle as the stats page shows it (Magelight UI only): figures, and what each of the party (and one who only
+		// watched) was told.
+		void RecordStats(const Battle& a_b, const Extra& a_extra)
+		{
+			if (!StatsPage::Available()) return;
+			std::vector<Stats::Listener> listeners;
+			for (const auto& p : a_b.participants) {
+				if (!p.info.summon && a_b.Involved(p) && a_b.EffectiveSide(p) == Side::kPlayer && !p.info.name.empty()) listeners.push_back({ p.info.id, p.info.name });
+			}
+			std::ranges::stable_partition(listeners, [&](const Stats::Listener& l) { const auto* p = a_b.Find(l.id); return p && p->info.isPlayer; });
+			for (const auto id : a_extra.witnesses) {
+				const auto key = Key(id);
+				if (const auto* p = a_b.Find(key); p && a_b.EffectiveSide(*p) == Side::kPlayer) continue;
+				auto* a = Lookup(id);
+				const char* n = a ? a->GetDisplayFullName() : nullptr;
+				if (!n || !*n || a->IsPlayerRef()) continue;
+				listeners.push_back({ key, std::string(n), true });
+				break;
+			}
+			std::string day;
+			if (auto* cal = RE::Calendar::GetSingleton(); cal && a_b.startedClock >= 0.0f) day = cal->GetDayName();
+			StatsPage::Record(a_b.id, Stats::Of(a_b, day, listeners, Opts()));
 		}
 
 		void End(double a_foughtUntil)
@@ -695,6 +725,7 @@ namespace BSM::Tracker
 			SKSE::log::info("Battle {} ended after {:.0f}s, {} participants, {} witnesses: {}", b.id, b.endedAt - b.startedAt, b.participants.size(),
 				extra.witnesses.size(), g_lastMemory);
 
+			RecordStats(b, extra);
 			g_history.push_front(std::move(b));
 			g_current.reset();
 			g_battleOn = false;
@@ -814,6 +845,11 @@ namespace BSM::Tracker
 						SKSE::log::debug("sight: {:08X} saw {:08X} strike them at {:.1f}s (level {:.0f})", a_r.a, a_r.b, a_r.at - g_current->startedAt, a_r.amount);
 				} else if (!g_current->SawThem(Key(a_r.a), Key(a_r.b))) {
 					SKSE::log::debug("sight: {:08X} was struck by {:08X} without seeing them, at {:.1f}s", a_r.a, a_r.b, a_r.at - g_current->startedAt);
+				}
+				// a sneak attack, for the stats page (kept only with Magelight UI)
+				if ((a_r.flags & static_cast<std::uint32_t>(RE::TESHitEvent::Flag::kSneakAttack)) && StatsPage::Available()) {
+					g_current->SneakAttack(Key(a_r.b), Key(a_r.a), a_r.at);
+					SKSE::log::debug("sneak: {:08X} landed a sneak attack on {:08X}", a_r.b, a_r.a);
 				}
 				// the blow's weapon, for the party's most used (a spell's hit is counted as its cast instead)
 				if (auto* weapon = RE::TESForm::LookupByID<RE::TESObjectWEAP>(a_r.effect); weapon && g_current->Find(Key(a_r.b))) {
@@ -1266,6 +1302,7 @@ namespace BSM::Tracker
 				Report r{ Report::Type::kSight, struck->GetFormID(), by->GetFormID() };
 				r.amount = static_cast<float>(std::max(0, struck->RequestDetectionLevel(by)));
 				r.effect = a_e->source;
+				r.flags = a_e->flags.underlying();
 				Push(r);
 				return RE::BSEventNotifyControl::kContinue;
 			}
@@ -1598,6 +1635,7 @@ namespace BSM::Tracker
 		auto& extra = g_extra[b.id];
 		extra.remembered = true;  // a test record is never written into SkyrimNet's memory
 		g_lastMemory = BuildMemory(b, {});
+		RecordStats(b, extra);
 		g_history.push_front(std::move(b));
 		while (g_history.size() > kHistory) {
 			g_extra.erase(g_history.back().id);
