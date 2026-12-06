@@ -143,6 +143,31 @@ namespace BSM::StatsPage
 			return true;
 		}
 
+		// Magelight UI 1.11.0+: the page in Magelight's own list of mod pages (its toggle key, PageUp by default, with no
+		// page open), so it can be reached without a hotkey of ours. Picking it opens the page as the hotkey does.
+		constexpr std::uint32_t kLauncherHost = 11100;
+
+		void OnLauncherPick(ML::ViewId, void*) { Open(); }
+
+		void ListInLauncher()
+		{
+			if (g_ml->hostVersionNumber < kLauncherHost) {
+				SKSE::log::info("Stats page: Magelight UI {} has no list of mod pages (1.11.0+); open it with the hotkey", g_ml->hostVersion ? g_ml->hostVersion : "?");
+				return;
+			}
+			if (!MakeView()) return;
+			const auto           title = Text::Get("stats.title");
+			ML::LauncherEntryDesc e{};
+			e.size = sizeof(e);
+			e.title = title.c_str();
+			e.open = &OnLauncherPick;
+			if (const auto r = g_ml->SetViewLauncherEntry(g_view.load(), &e); r != ML::Result::Ok) {
+				SKSE::log::warn("Stats page: not listed in Magelight UI's list of mod pages ({}: {})", static_cast<int>(r), g_ml->GetLastErrorMessage(g_mod));
+				return;
+			}
+			SKSE::log::info("Stats page: listed in Magelight UI's list of mod pages as '{}'", title);
+		}
+
 		bool Register()
 		{
 			if (g_mod) return true;
@@ -305,6 +330,7 @@ namespace BSM::StatsPage
 		if (auto* dm = RE::BSInputDeviceManager::GetSingleton()) dm->AddEventSink(&input);
 		static Menus menus;
 		if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink<RE::MenuOpenCloseEvent>(&menus);
+		ListInLauncher();
 		static ModEvents mods;
 		if (auto* src = SKSE::GetModCallbackEventSource()) src->AddEventSink(&mods);
 		SKSE::log::info("Stats page: Magelight UI {} found; the battle stats page is on (hotkey '{}', mod event {})", g_ml->hostVersion ? g_ml->hostVersion : "?",

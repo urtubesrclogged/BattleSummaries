@@ -88,7 +88,8 @@ each one ended, and what each of your party was told. Open it with:
 
 - a hotkey, set on SkyrimNet's settings page ("Battle stats hotkey") or as `[Stats] sHotkey` in the ini;
 - in VR, a VRIK gesture: VRIK's gesture settings list "Battle Summaries: battle stats";
-- a follower, when you ask them how the last fight went.
+- a follower, when you ask them how the last fight went;
+- Magelight UI's own list of mod pages (1.11.0 or later): its key, PageUp by default, with no page open.
 
 Without Magelight UI none of this is there, and Battle Summaries works exactly as before.
 
