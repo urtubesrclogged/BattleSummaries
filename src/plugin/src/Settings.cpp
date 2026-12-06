@@ -24,6 +24,24 @@ namespace BSM::Settings
 	{
 		std::map<std::uint32_t, int> g_injurySources;
 
+		// A Windows virtual-key code from SkyrimNet's hotkey field (the codes its key capture can give) as the key name
+		// the stats page reads. Empty: not a key the page can use.
+		std::string KeyNameOfVk(std::uint32_t a_vk)
+		{
+			if (a_vk >= 'A' && a_vk <= 'Z') return std::string(1, static_cast<char>(a_vk));
+			if (a_vk >= '0' && a_vk <= '9') return std::string(1, static_cast<char>(a_vk));
+			if (a_vk >= 112 && a_vk <= 123) return "F" + std::to_string(a_vk - 111);
+			if (a_vk >= 96 && a_vk <= 105) return "Numpad" + std::to_string(a_vk - 96);
+			static const std::map<std::uint32_t, const char*> kOther = { { 8, "Backspace" }, { 9, "Tab" }, { 13, "Enter" },
+				{ 19, "Pause" }, { 20, "CapsLock" }, { 32, "Space" }, { 33, "PageUp" }, { 34, "PageDown" }, { 35, "End" },
+				{ 36, "Home" }, { 37, "Left" }, { 38, "Up" }, { 39, "Right" }, { 40, "Down" }, { 45, "Insert" }, { 46, "Delete" },
+				{ 186, ";" }, { 187, "=" }, { 188, "," }, { 189, "-" }, { 190, "." }, { 191, "/" }, { 192, "`" }, { 219, "[" },
+				{ 220, "\\" }, { 221, "]" }, { 222, "'" }, { 106, "Numpad*" }, { 107, "Numpad+" }, { 109, "Numpad-" },
+				{ 110, "Numpad." }, { 111, "Numpad/" }, { 12, "Numpad5" } };
+			const auto it = kOther.find(a_vk);
+			return it != kOther.end() ? it->second : std::string{};
+		}
+
 		void ResolveInjurySources(const std::vector<std::string>& a_list)
 		{
 			g_injurySources.clear();
@@ -105,11 +123,19 @@ namespace BSM::Settings
 	{
 		if (a_value.empty()) return;
 		if (a_path == "stats.hotkey") {
-			// a key name; "none" or "off" for no key (an empty field is "not set": the ini's value stands)
+			// SkyrimNet's hotkey field (Set Key / Unset) stores a Windows virtual-key code: 0 = never set there (the
+			// ini's value stands), -1 = Unset (no key). Text from an older version's text field is a key name.
 			std::string key = a_value;
 			std::string low = key;
 			std::ranges::transform(low, low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 			if (low == "none" || low == "off") key.clear();
+			char* end = nullptr;
+			const long vk = std::strtol(a_value.c_str(), &end, 10);
+			if (end != a_value.c_str() && (*end == '\0' || *end == '.')) {
+				if (vk == 0) return;
+				key = vk < 0 ? std::string{} : KeyNameOfVk(static_cast<std::uint32_t>(vk));
+				if (vk > 0 && key.empty()) SKSE::log::warn("Settings: {} = virtual key {} is not one the stats page can use (a mouse button or a lone Shift/Ctrl/Alt)", a_path, vk);
+			}
 			if (key != g_data.statsHotkey) SKSE::log::info("Settings: {} = '{}' (from SkyrimNet's settings page)", a_path, key);
 			g_data.statsHotkey = key;
 			return;

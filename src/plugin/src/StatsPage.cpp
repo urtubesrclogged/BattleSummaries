@@ -360,15 +360,6 @@ namespace BSM::StatsPage
 	void Open()
 	{
 		if (!Available() || g_open) return;
-		if (!HasBattles()) {
-			SKSE::GetTaskInterface()->AddTask([] {  // the game's own notification (Debug.Notification)
-				if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
-					RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> none;
-					vm->DispatchStaticCall("Debug", "Notification", RE::MakeFunctionArguments(RE::BSFixedString(Text::Get("stats.empty"))), none);
-				}
-			});
-			return;
-		}
 		if (!MakeView()) return;
 		if (g_ready) Show();
 		else g_wantOpen = true;  // shown once its scripts have run (ViewDomReady)

@@ -157,6 +157,7 @@
 		<main id="main">
 			<div class="tabs">
 				<button class="tab on" data-tab="party" id="l-tab_party"></button>
+				<button class="tab" data-tab="allies" id="l-tab_allies"></button>
 				<button class="tab" data-tab="enemies" id="l-tab_enemies"></button>
 				<button class="tab" data-tab="summary" id="l-tab_summary"></button>
 				<div class="spacer"></div>
@@ -250,8 +251,12 @@ function render() {
 		`<div class="battle ${x.id === curId ? "on" : ""}" data-id="${x.id}"><div class="where">${esc(x.place)}</div><div class="when">${esc(x.start || x.length)}</div><div class="res ${x.outcome}">${esc(x.result)}</div></div>`).join("");
 	pager("bl", bPage, bPages);
 
-	// party: the table, a page at a time, and the chosen row's boxes
-	const party = b.party || [];
+	// the party, or the allies (the same table): a page at a time, and the chosen row's boxes
+	const allies = b.allies || [];
+	$("l-tab_allies").style.display = allies.length ? "" : "none";
+	if (tab === "allies" && !allies.length) showTab("party");
+	const party = (tab === "allies" ? allies : b.party) || [];
+	$("l-col_member").innerHTML = T(tab === "allies" ? "col_ally" : "col_member");
 	sel = Math.min(sel, Math.max(0, party.length - 1));
 	const pPages = Math.max(1, Math.ceil(party.length / PER_PARTY_PAGE));
 	pPage = Math.min(pPage, pPages - 1);
@@ -265,7 +270,7 @@ function render() {
 		<td>${barCell(p.dealt, "dealt", "")}</td><td>${barCell(p.taken, "taken", "taken")}</td><td>${barCell(p.healed, "healed", "heal")}</td>
 		<td class="kills">${p.kills || dash}</td><td>${p.unseen || dash}</td><td>${p.close || dash}</td></tr>`;
 	}).join("");
-	$("pa-pages").style.visibility = tab === "party" && pPages > 1 ? "" : "hidden";
+	$("pa-pages").style.visibility = (tab === "party" || tab === "allies") && pPages > 1 ? "" : "hidden";
 	pager("pa", pPage, pPages);
 	$("detail").innerHTML = party.length ? detail(party, sel) : "";
 
@@ -346,17 +351,22 @@ function pageSummary() {
 	pager("su", sPage, pages);
 }
 
+// the Allies tab shows the party's table (v-party) with the allies in it
+function showTab(name) {
+	if (name !== tab) sel = pPage = 0;
+	tab = name; sPage = 0;
+	const view = name === "allies" ? "party" : name;
+	document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+	document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + view));
+}
+
 document.addEventListener("click", ev => {
 	const t = ev.target.closest("[data-id], [data-i], [data-tab], [data-n], button.pg, #close");
 	if (!t || t.disabled) return;
 	if (t.id === "close") { if (window.bsClose) window.bsClose(""); return; }
 	if (t.dataset.id !== undefined) { curId = +t.dataset.id; sel = pPage = ePage = sPage = 0; toldTo = null; }
 	else if (t.dataset.i !== undefined) sel = +t.dataset.i;
-	else if (t.dataset.tab) {
-		tab = t.dataset.tab; sPage = 0;
-		document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
-		document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + tab));
-	}
+	else if (t.dataset.tab) showTab(t.dataset.tab);
 	else if (t.dataset.n !== undefined) { toldTo = (BATTLES.find(b => b.id === curId).told[+t.dataset.n] || {}).name; sPage = 0; }
 	else if (t.id === "bl-prev") bPage--; else if (t.id === "bl-next") bPage++;
 	else if (t.id === "pa-prev") { pPage--; sel = pPage * PER_PARTY_PAGE; } else if (t.id === "pa-next") { pPage++; sel = pPage * PER_PARTY_PAGE; }

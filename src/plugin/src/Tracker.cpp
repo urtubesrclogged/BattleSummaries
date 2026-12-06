@@ -661,22 +661,19 @@ namespace BSM::Tracker
 			}
 		}
 
-		// The battle as the stats page shows it (Magelight UI only): figures, and what each of the party (and one who only
+		// The battle as the stats page shows it (Magelight UI only): figures, and what each of the party, each ally (and one who only
 		// watched) was told.
 		void RecordStats(const Battle& a_b, const Extra& a_extra)
 		{
 			if (!StatsPage::Available()) return;
-			std::vector<Stats::Listener> listeners;
-			for (const auto& p : a_b.participants) {
-				if (!p.info.summon && a_b.Involved(p) && a_b.EffectiveSide(p) == Side::kPlayer && !p.info.name.empty()) listeners.push_back({ p.info.id, p.info.name });
-			}
-			std::ranges::stable_partition(listeners, [&](const Stats::Listener& l) { const auto* p = a_b.Find(l.id); return p && p->info.isPlayer; });
+			auto listeners = Stats::Listeners(a_b);
+			// and one who only watched: someone near who fought on no side and is alive at its end
 			for (const auto id : a_extra.witnesses) {
 				const auto key = Key(id);
-				if (const auto* p = a_b.Find(key); p && a_b.EffectiveSide(*p) == Side::kPlayer) continue;
+				if (const auto* p = a_b.Find(key); p && a_b.Involved(*p)) continue;
 				auto* a = Lookup(id);
 				const char* n = a ? a->GetDisplayFullName() : nullptr;
-				if (!n || !*n || a->IsPlayerRef()) continue;
+				if (!n || !*n || a->IsPlayerRef() || a->IsDead()) continue;
 				listeners.push_back({ key, std::string(n), true });
 				break;
 			}

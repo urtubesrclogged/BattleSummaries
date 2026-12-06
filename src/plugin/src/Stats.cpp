@@ -35,6 +35,7 @@ namespace BSM::Stats
 		}
 
 		bool InParty(const Battle& a_b, const Participant& a_p) { return a_b.Involved(a_p) && a_b.EffectiveSide(a_p) == Side::kPlayer; }
+		bool IsAlly(const Battle& a_b, const Participant& a_p) { return a_b.Involved(a_p) && a_b.EffectiveSide(a_p) == Side::kAlly; }
 
 		int CloseCalls(const Participant& a_p) { return std::max(a_p.downs, a_p.nearDeath || a_p.WasCritical() ? 1 : 0); }
 
@@ -44,7 +45,10 @@ namespace BSM::Stats
 			const auto& first = *a_group.front();
 			nlohmann::json r;
 			r["name"] = a_group.size() == 1 ? FighterName(a_b, first.info.id) : first.info.name;
-			r["tag"] = first.info.isPlayer ? T("stats.tag_you") : first.info.summon ? T("stats.tag_summoned") : T("stats.tag_follower");
+			r["tag"] = first.info.isPlayer        ? T("stats.tag_you") :
+			           first.info.summon          ? T("stats.tag_summoned") :
+			           IsAlly(a_b, first)         ? T("stats.tag_ally") :
+			                                        T("stats.tag_follower");
 			r["summon"] = first.info.summon;
 			float dealt = 0, taken = 0, healed = 0, sneakDamage = 0;
 			int   kills = 0, unseen = 0, sneaks = 0, close = 0;
@@ -80,7 +84,7 @@ namespace BSM::Stats
 					savedBy.push_back(heal.source.empty() ? FighterName(a_b, healer) : F("stats.with", { { "name", FighterName(a_b, healer) }, { "what", heal.source } }));
 				}
 				for (const auto& q : a_b.participants) {
-					if (&q == p || !InParty(a_b, q)) continue;
+					if (&q == p || (!InParty(a_b, q) && !IsAlly(a_b, q))) continue;
 					if (const auto it = q.healFrom.find(p->info.id); it != q.healFrom.end() && it->second.whileCritical > 0.0f) {
 						rescued.push_back(it->second.source.empty() ? FighterName(a_b, q.info.id) : F("stats.with", { { "name", FighterName(a_b, q.info.id) }, { "what", it->second.source } }));
 					}
@@ -115,6 +119,52 @@ namespace BSM::Stats
 			}
 			return r;
 		}
+
+		// one side's table: each fighter followed by their summons, one row per kind of summon; the player first
+		nlohmann::json SideRows(const Battle& a_b, Side a_side, double a_rate)
+		{
+			std::vector<const Participant*>                                                          members;
+			std::map<ActorId, std::vector<std::pair<std::string, std::vector<const Participant*>>>> summons;  // master -> name -> those called up
+			for (const auto& p : a_b.participants) {
+				if (!a_b.Involved(p) || a_b.EffectiveSide(p) != a_side) continue;
+				if (p.info.summon) {
+					auto& kinds = summons[p.info.master];
+					auto  it = std::ranges::find_if(kinds, [&](const auto& k) { return k.first == p.info.name; });
+					if (it == kinds.end()) kinds.push_back({ p.info.name, { &p } });
+					else it->second.push_back(&p);
+				} else {
+					members.push_back(&p);
+				}
+			}
+			std::ranges::stable_partition(members, [](const Participant* p) { return p->info.isPlayer; });
+			nlohmann::json rows = nlohmann::json::array();
+			const auto     addSummons = [&](ActorId a_master) {
+				const auto it = summons.find(a_master);
+				if (it == summons.end()) return;
+				for (const auto& [name, group] : it->second) rows.push_back(Row(a_b, group, a_rate));
+				summons.erase(it);
+			};
+			for (const auto* m : members) {
+				rows.push_back(Row(a_b, { m }, a_rate));
+				rows.back()["master"] = true;
+				addSummons(m->info.id);
+			}
+			while (!summons.empty()) addSummons(summons.begin()->first);  // summoned by someone not on this side (or not known)
+			return rows;
+		}
+	}
+
+	std::vector<Listener> Listeners(const Battle& a_b)
+	{
+		std::vector<Listener> list;
+		for (const auto side : { Side::kPlayer, Side::kAlly }) {
+			const auto from = list.size();
+			for (const auto& p : a_b.participants) {
+				if (!p.info.summon && a_b.Involved(p) && a_b.EffectiveSide(p) == side && !p.info.name.empty()) list.push_back({ p.info.id, p.info.name, false, side == Side::kAlly });
+			}
+			std::stable_partition(list.begin() + from, list.end(), [&](const Listener& l) { const auto* p = a_b.Find(l.id); return p && p->info.isPlayer; });
+		}
+		return list;
 	}
 
 	nlohmann::json Of(const Battle& a_b, const std::string& a_day, const std::vector<Listener>& a_listeners, const NarrativeOptions& a_opt)
@@ -135,35 +185,9 @@ namespace BSM::Stats
 		}
 		j["clashes"] = a_b.clashes;
 
-		// the party: the player first, each followed by their summons, one row per kind of summon
-		std::vector<const Participant*>                                              members;
-		std::map<ActorId, std::vector<std::pair<std::string, std::vector<const Participant*>>>> summons;  // master -> name -> those called up
-		for (const auto& p : a_b.participants) {
-			if (!InParty(a_b, p)) continue;
-			if (p.info.summon) {
-				auto& kinds = summons[p.info.master];
-				auto  it = std::ranges::find_if(kinds, [&](const auto& k) { return k.first == p.info.name; });
-				if (it == kinds.end()) kinds.push_back({ p.info.name, { &p } });
-				else it->second.push_back(&p);
-			} else {
-				members.push_back(&p);
-			}
-		}
-		std::ranges::stable_partition(members, [](const Participant* p) { return p->info.isPlayer; });
-		nlohmann::json party = nlohmann::json::array();
-		const auto     addSummons = [&](ActorId a_master) {
-            const auto it = summons.find(a_master);
-            if (it == summons.end()) return;
-            for (const auto& [name, group] : it->second) party.push_back(Row(a_b, group, rate));
-            summons.erase(it);
-		};
-		for (const auto* m : members) {
-			party.push_back(Row(a_b, { m }, rate));
-			party.back()["master"] = true;
-			addSummons(m->info.id);
-		}
-		while (!summons.empty()) addSummons(summons.begin()->first);  // summoned by someone not in the party (or not known)
-		j["party"] = party;
+		// the party (the player first) and those who fought beside it, each followed by their summons
+		j["party"] = SideRows(a_b, Side::kPlayer, rate);
+		j["allies"] = SideRows(a_b, Side::kAlly, rate);
 
 		// the enemies, in the order they joined
 		nlohmann::json enemies = nlohmann::json::array();
@@ -217,7 +241,7 @@ namespace BSM::Stats
 			const auto s = BuildSummary(a_b, l.id, l.name, a_opt);
 			if (!s.show) continue;
 			nlohmann::json t;
-			t["name"] = l.witness ? F("stats.told_witness", { { "name", l.name } }) : l.name;
+			t["name"] = l.witness ? F("stats.told_witness", { { "name", l.name } }) : l.ally ? F("stats.told_ally", { { "name", l.name } }) : l.name;
 			nlohmann::json parts = nlohmann::json::array();
 			if (!s.general.empty()) parts.push_back({ { "head", T("stats.told_battle") }, { "lines", s.general } });
 			if (!s.personal.empty()) parts.push_back({ { "head", F("stats.told_self", { { "name", l.name } }) }, { "lines", s.personal } });

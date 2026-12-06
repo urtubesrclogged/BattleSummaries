@@ -1416,6 +1416,22 @@ namespace
 		Check(vanished && j["enemyCount"] == "5 enemies, 4 killed", "an enemy's summon gone with its summoner: vanished, not killed", j.dump());
 		Check(j["told"].size() == 3 && j["told"][2]["name"] == "Hulda (a witness)" && j["told"][0]["parts"].size() >= 2, "what each was told, the witness marked", j["told"].dump());
 		Check(j["start"] == "Morndas" && j["place"] == "Bleak Falls Barrow", "the day, and the place", j.dump());
+		Check(j["allies"].empty(), "nobody fought beside the party: no allies", j["allies"].dump());
+
+		{  // a guard who fought the party's enemy without being in the party: the Allies tab, and told as an ally
+			auto a = b;
+			a.Join(Info(kGuard, "Whiterun Guard", Side::kOther, 200));
+			a.Damage(kChief, kGuard, 30, 0.5f, 106);
+			const auto listeners = Stats::Listeners(a);
+			Check(listeners.size() == 3 && listeners[0].name == "Kaira" && listeners[1].name == "Lydia" && listeners[2].name == "Whiterun Guard" &&
+					  listeners[2].ally && !listeners[0].ally,
+				"told: the player, the party, then the ally", "");
+			const auto g = Stats::Of(a, "Morndas", listeners, {});
+			Check(g["party"].size() == 4 && g["allies"].size() == 1 && g["allies"][0]["name"] == "Whiterun Guard" && g["allies"][0]["tag"] == "ally" &&
+					  g["allies"][0]["dealt"] == 30,
+				"the guard in the allies' table, not the party's", g["allies"].dump());
+			Check(g["told"].size() == 3 && g["told"][2]["name"] == "Whiterun Guard (an ally)", "the ally's summary, marked", g["told"].dump());
+		}
 
 		b.startedClock = 13.55f, b.startedGameHours = 113.55f, b.endedClock = 14.25f, b.endedGameHours = 114.25f;
 		const auto c = Stats::Of(b, "Morndas", {}, {});
