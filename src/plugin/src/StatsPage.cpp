@@ -6,6 +6,7 @@
 #include "Stats.h"
 #include "Text.h"
 
+#include <Windows.h>
 #include <deque>
 
 namespace BSM::StatsPage
@@ -265,11 +266,14 @@ namespace BSM::StatsPage
 			}
 		};
 
+		// Shift, Ctrl and Alt as Windows has them at the press: a count kept from the game's own key events sticks
+		// when a key goes up while the game is not in front (Alt+Tab leaves Alt "held" for good)
+		bool Held(int a_vk) { return (::GetAsyncKeyState(a_vk) & 0x8000) != 0; }
+
 		struct Input final : RE::BSTEventSink<RE::InputEvent*>
 		{
 			std::string text;  // the setting last parsed
 			Hotkey      key;
-			bool        shift{ false }, ctrl{ false }, alt{ false };
 
 			RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
 			{
@@ -277,23 +281,25 @@ namespace BSM::StatsPage
 				for (auto* e = *a_events; e; e = e->next) {
 					if (e->GetEventType() != RE::INPUT_EVENT_TYPE::kButton || e->GetDevice() != RE::INPUT_DEVICE::kKeyboard) continue;
 					const auto* b = e->AsButtonEvent();
-					const auto  code = b->GetIDCode();
-					const bool  down = b->IsPressed();
-					if (code == 0x2A || code == 0x36) shift = down;
-					else if (code == 0x1D || code == 0x9D) ctrl = down;
-					else if (code == 0x38 || code == 0xB8) alt = down;
-					if (!b->IsDown()) continue;
+					if (!b || !b->IsDown()) continue;
+					const auto code = b->GetIDCode();
 					RefreshSettings();
 					if (const auto& want = Settings::Get().statsHotkey; want != text) {
 						text = want;
 						key = Parse(want);
 						if (!want.empty()) SKSE::log::info("Stats page: hotkey '{}'{}", want, key.code ? std::format(" (scan code {:#x})", key.code) : ": not a key name this knows");
 					}
-					if (!key.code || code != key.code || shift != key.shift || ctrl != key.ctrl || alt != key.alt) continue;
-					// not while typing in the console or a menu has the game paused (unless it is the page itself)
-					auto* ui = RE::UI::GetSingleton();
-					if (!g_open && ui && (ui->IsMenuOpen(RE::Console::MENU_NAME) || ui->GameIsPaused())) continue;
-					Toggle();
+					if (!key.code || code != key.code) continue;
+					if (Held(VK_SHIFT) != key.shift || Held(VK_CONTROL) != key.ctrl || Held(VK_MENU) != key.alt) continue;
+					SKSE::GetTaskInterface()->AddTask([] {
+						// not while typing in the console or a menu has the game paused (unless it is the page itself)
+						auto* ui = RE::UI::GetSingleton();
+						if (!g_open && ui && (ui->IsMenuOpen(RE::Console::MENU_NAME) || ui->GameIsPaused())) {
+							SKSE::log::info("Stats page: hotkey pressed while {}; not opened", ui->IsMenuOpen(RE::Console::MENU_NAME) ? "the console is open" : "a menu has the game paused");
+							return;
+						}
+						Toggle();
+					});
 				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
