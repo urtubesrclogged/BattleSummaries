@@ -675,6 +675,7 @@ namespace BSM::Tracker
 				auto* a = Lookup(id);
 				const char* n = a ? a->GetDisplayFullName() : nullptr;
 				if (!n || !*n || a->IsPlayerRef() || a->IsDead()) continue;
+				if (const auto* base = a->GetActorBase(); a->IsCommandedActor() || a->IsSummoned() || (base && base->IsSummonable())) continue;  // a summon tells nobody
 				watched.push_back({ key, std::string(n), true });
 			}
 			std::ranges::stable_sort(watched, {}, &Stats::Listener::name);

@@ -1434,6 +1434,28 @@ namespace
 			Check(g["told"].size() == 3 && g["told"][2]["name"] == "Whiterun Guard (an ally)", "the ally's summary, marked", g["told"].dump());
 		}
 
+		{  // an adventurer whose Spectral Wolf fought the party's enemy, their own hands idle: both allies, the wolf under them
+			constexpr ActorId kConj = 0xFF000E90, kSpWolf = 0xFF000E91, kStray = 0xFF000E92;
+			auto a = b;
+			a.Join(Info(kConj, "Ylva", Side::kOther, 200));
+			a.Join(Info(kSpWolf, "Spectral Wolf", Side::kOther, 80, kConj)).info.summon = true;
+			a.Damage(kChief, kSpWolf, 25, 0.6f, 106);
+			Check(a.EffectiveSide(*a.Find(kConj)) == Side::kAlly && a.EffectiveSide(*a.Find(kSpWolf)) == Side::kAlly, "a summoner fights through their summon: both allies", "");
+			const auto listeners = Stats::Listeners(a);
+			Check(listeners.size() == 3 && listeners[2].name == "Ylva" && listeners[2].ally, "the summoner is told as an ally; the summon is told nothing", "");
+			const auto g = Stats::Of(a, "Morndas", listeners, {});
+			Check(g["allies"].size() == 2 && g["allies"][0]["name"] == "Ylva" && g["allies"][1]["name"] == "Spectral Wolf", "the wolf under its summoner on the Allies tab", g["allies"].dump());
+			const auto told = SummaryText(BuildSummary(a, kHero, "Kaira", {}));
+			Check(!Has(told, "caught up in it"), "the ally's summon is not a bystander caught up in it", told);
+
+			// a summon nobody can place (no master known here, struck only by the party's crossfire): left out
+			auto u = b;
+			u.Join(Info(kStray, "Spectral Wolf", Side::kOther, 80)).info.summon = true;
+			u.Damage(kStray, kHero, 10, 0.8f, 106);
+			Check(!u.Involved(*u.Find(kStray)), "a summon that cannot be placed on a side is left out", "");
+			{ const auto t = SummaryText(BuildSummary(u, kHero, "Kaira", {})); Check(!Has(t, "Spectral Wolf"), "and never told", t); }
+		}
+
 		b.startedClock = 13.55f, b.startedGameHours = 113.55f, b.endedClock = 14.25f, b.endedGameHours = 114.25f;
 		const auto c = Stats::Of(b, "Morndas", {}, {});
 		Check(c["when"] == "Morndas, 1:33 PM to 2:15 PM" && c["length"] == "about 40 minutes" && c["party"][1]["summoned"]["fought"] == "about 35 minutes",

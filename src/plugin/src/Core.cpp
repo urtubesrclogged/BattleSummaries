@@ -464,12 +464,20 @@ namespace BSM
 			if (const auto* m = Find(a_p.info.master)) return EffectiveSide(*m, a_depth + 1);
 		}
 		if (a_p.info.wouldFight) return Side::kEnemy;  // would have fought the player: killed unaware, still an enemy
+		// a summoner fights through what they summoned: an adventurer whose Spectral Wolf fought the trolls fought them too,
+		// though their own hands struck nothing (judged alone they were nobody's, and so was the wolf that stands with them)
+		std::vector<ActorId> own{ a_p.info.id };
+		for (const auto& q : participants) {
+			if (q.info.summon && q.info.master == a_p.info.id && q.info.id != a_p.info.id) own.push_back(q.info.id);
+		}
 		float toPlayerSide = 0.0f, toEnemies = 0.0f;
 		for (const auto& q : participants) {
-			const auto it = q.damageFrom.find(a_p.info.id);
-			if (it == q.damageFrom.end()) continue;
-			if (q.info.side == Side::kPlayer) toPlayerSide += it->second;
-			else if (q.info.side == Side::kEnemy) toEnemies += it->second;
+			for (const auto id : own) {
+				const auto it = q.damageFrom.find(id);
+				if (it == q.damageFrom.end()) continue;
+				if (q.info.side == Side::kPlayer) toPlayerSide += it->second;
+				else if (q.info.side == Side::kEnemy) toEnemies += it->second;
+			}
 		}
 		// Struck the player's enemies and never turned hostile to the player (Join would have made them an enemy): an ally,
 		// however much of their fire caught the party. Seen at Nchardak: Neloth's spells hit the followers more than the
@@ -481,10 +489,14 @@ namespace BSM
 		// Did no damage to either: one the player's enemies went for is with them. One only the player's side went for is
 		// the one they fought, unless the party was fighting real enemies here: then it was crossfire, and they stay a bystander.
 		bool byPlayerSide = false;
-		for (const auto& [attacker, dmg] : a_p.damageFrom) {
-			const auto* q = Find(attacker);
-			if (q && q->info.side == Side::kEnemy) return Side::kAlly;
-			if (q && q->info.side == Side::kPlayer) byPlayerSide = true;
+		for (const auto id : own) {
+			const auto* mine = id == a_p.info.id ? &a_p : Find(id);
+			if (!mine) continue;
+			for (const auto& [attacker, dmg] : mine->damageFrom) {
+				const auto* q = Find(attacker);
+				if (q && q->info.side == Side::kEnemy) return Side::kAlly;
+				if (q && q->info.side == Side::kPlayer) byPlayerSide = true;
+			}
 		}
 		return byPlayerSide && !HasEnemies() ? Side::kEnemy : Side::kOther;
 	}
@@ -495,7 +507,13 @@ namespace BSM
 		// Neither side, and nothing happened to them or by them: no part of it, whatever combat state the game gave them.
 		// Seen in Whiterun: townsfolk only reached by Durak's aura, in combat to watch or flee, listed as "caught up in it".
 		if (a_p.info.side == Side::kOther && !Touched(a_p) && !Acted(a_p)) return false;
-		return a_p.info.side == Side::kPlayer || a_p.engaged || a_p.involved;
+		// a summon that cannot be placed on a side (no master here to stand with, nor a side of its own) is left out
+		if (a_p.info.side == Side::kOther && a_p.info.summon && EffectiveSide(a_p) == Side::kOther) return false;
+		if (a_p.info.side == Side::kPlayer || a_p.engaged || a_p.involved) return true;
+		// a summoner is in it through what they summoned (an adventurer who sent a Spectral Wolf and kept their own hands idle)
+		return std::ranges::any_of(participants, [&](const Participant& q) {
+			return q.info.summon && q.info.master == a_p.info.id && q.info.id != a_p.info.id && (q.engaged || q.involved);
+		});
 	}
 
 	bool Battle::HasEnemies() const
