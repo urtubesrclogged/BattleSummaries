@@ -649,6 +649,11 @@ namespace BSM::Tracker
 			for (auto& h : pl->highActorHandles) {
 				const auto a = h.get();
 				if (!a || a->IsDead() || a->GetPosition().GetDistance(pc->GetPosition()) > Settings::Get().witnessRange) continue;
+				// a follower near is in the party's battle, whether or not they struck a blow: the party always knows (a stealth
+				// archer's kills ended it before Ghrulek drew a weapon, and he was told as an onlooker who didn't see by whom)
+				if (g_current && a->IsPlayerTeammate() && !g_current->Find(Key(a->GetFormID()))) {
+					if (const auto* p = Join(a.get())) SKSE::log::info("Battle {}: {} is with the party, near though not fighting", g_current->id, p->info.name);
+				}
 				g_siteWitnesses.insert(a->GetFormID());
 				const ActorId viewer = Key(a->GetFormID());
 				for (const auto& [id, member] : party) {
