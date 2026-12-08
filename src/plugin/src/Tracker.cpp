@@ -667,16 +667,18 @@ namespace BSM::Tracker
 		{
 			if (!StatsPage::Available()) return;
 			auto listeners = Stats::Listeners(a_b);
-			// and one who only watched: someone near who fought on no side and is alive at its end
+			// and every one who only watched: near, fought on no side and alive at its end (by name)
+			std::vector<Stats::Listener> watched;
 			for (const auto id : a_extra.witnesses) {
 				const auto key = Key(id);
 				if (const auto* p = a_b.Find(key); p && a_b.Involved(*p)) continue;
 				auto* a = Lookup(id);
 				const char* n = a ? a->GetDisplayFullName() : nullptr;
 				if (!n || !*n || a->IsPlayerRef() || a->IsDead()) continue;
-				listeners.push_back({ key, std::string(n), true });
-				break;
+				watched.push_back({ key, std::string(n), true });
 			}
+			std::ranges::stable_sort(watched, {}, &Stats::Listener::name);
+			listeners.insert(listeners.end(), watched.begin(), watched.end());
 			std::string day;
 			if (auto* cal = RE::Calendar::GetSingleton(); cal && a_b.startedClock >= 0.0f) day = cal->GetDayName();
 			StatsPage::Record(a_b.id, Stats::Of(a_b, day, listeners, Opts()));

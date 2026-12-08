@@ -242,6 +242,8 @@ namespace BSM::Stats
 			if (!s.show) continue;
 			nlohmann::json t;
 			t["name"] = l.witness ? F("stats.told_witness", { { "name", l.name } }) : l.ally ? F("stats.told_ally", { { "name", l.name } }) : l.name;
+			t["plain"] = l.name;
+			t["kind"] = l.witness ? "witness" : l.ally ? "ally" : "party";
 			nlohmann::json parts = nlohmann::json::array();
 			if (!s.general.empty()) parts.push_back({ { "head", T("stats.told_battle") }, { "lines", s.general } });
 			if (!s.personal.empty()) parts.push_back({ { "head", F("stats.told_self", { { "name", l.name } }) }, { "lines", s.personal } });

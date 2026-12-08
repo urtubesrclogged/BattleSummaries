@@ -1415,6 +1415,7 @@ namespace
 		for (const auto& e : j["enemies"]) vanished |= e["name"] == "Storm Atronach" && e["fate"] == "Vanished";
 		Check(vanished && j["enemyCount"] == "5 enemies, 4 killed", "an enemy's summon gone with its summoner: vanished, not killed", j.dump());
 		Check(j["told"].size() == 3 && j["told"][2]["name"] == "Hulda (a witness)" && j["told"][0]["parts"].size() >= 2, "what each was told, the witness marked", j["told"].dump());
+		Check(j["told"][2]["kind"] == "witness" && j["told"][2]["plain"] == "Hulda" && j["told"][0]["kind"] == "party", "each told one's group and bare name, for the page", j["told"].dump());
 		Check(j["start"] == "Morndas" && j["place"] == "Bleak Falls Barrow", "the day, and the place", j.dump());
 		Check(j["allies"].empty(), "nobody fought beside the party: no allies", j["allies"].dump());
 
