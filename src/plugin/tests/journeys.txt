@@ -26,7 +26,7 @@ Three bandits go down without landing a blow.
     The party shared the damage to the enemy evenly.
     The enemy never landed a blow on the party.
   [Lydia, about themself]
-    Lydia took no damage worth the name and dealt a fair share of their side's damage.
+    Lydia took no meaningful damage and dealt a fair share of their side's damage.
     Lydia was never in serious danger.
     Lydia killed 1 of the 3 who died on the other side: Bandit.
   [Lydia, about the others]
@@ -45,21 +45,21 @@ Three bandits go down without landing a blow.
     Aela, Lydia and Marcurio also did a real part of it.
     The enemy never landed a blow on the party.
   [Lydia, about themself]
-    Lydia took no damage worth the name and dealt a fair share of their side's damage.
+    Lydia took no meaningful damage and dealt a fair share of their side's damage.
     Lydia was never in serious danger.
     Lydia killed 1 of the 3 who died on the other side: Bandit.
   [Lydia, about the others]
     None of them was seriously hurt or in any real danger.
   [Marcurio, about themself]
-    Marcurio took no damage worth the name and dealt a fair share of their side's damage.
+    Marcurio took no meaningful damage and dealt a fair share of their side's damage.
     Marcurio was never in serious danger.
     Marcurio killed 1 of the 3 who died on the other side: Bandit.
   [Aela, about themself]
-    Aela took no damage worth the name and dealt a fair share of their side's damage.
+    Aela took no meaningful damage and dealt a fair share of their side's damage.
     Aela was never in serious danger.
     Aela killed none of the 3 who died on the other side.
   [Brelyna, about themself]
-    Brelyna took no damage worth the name and dealt only a small part of their side's damage.
+    Brelyna took no meaningful damage and dealt only a small part of their side's damage.
     Brelyna was never in serious danger.
     Brelyna killed none of the 3 who died on the other side.
 
@@ -76,41 +76,41 @@ Three bandits go down without landing a blow.
     Lydia, Marcurio, Aela and 5 others also did a real part of it.
     The enemy never landed a blow on the party.
   [Lydia, about themself]
-    Lydia took no damage worth the name and dealt a fair share of their side's damage.
+    Lydia took no meaningful damage and dealt a fair share of their side's damage.
     Lydia was never in serious danger.
     Lydia killed 1 of the 3 who died on the other side: Bandit.
   [Lydia, about the others]
     None of them was seriously hurt or in any real danger.
   [Marcurio, about themself]
-    Marcurio took no damage worth the name and dealt a fair share of their side's damage.
+    Marcurio took no meaningful damage and dealt a fair share of their side's damage.
     Marcurio was never in serious danger.
     Marcurio killed 1 of the 3 who died on the other side: Bandit.
   [Aela, about themself]
-    Aela took no damage worth the name and dealt a fair share of their side's damage.
+    Aela took no meaningful damage and dealt a fair share of their side's damage.
     Aela was never in serious danger.
     Aela killed none of the 3 who died on the other side.
   [Brelyna, about themself]
-    Brelyna took no damage worth the name and dealt only a small part of their side's damage.
+    Brelyna took no meaningful damage and dealt only a small part of their side's damage.
     Brelyna was never in serious danger.
     Brelyna killed none of the 3 who died on the other side.
   [J'zargo, about themself]
-    J'zargo took no damage worth the name and dealt a fair share of their side's damage.
+    J'zargo took no meaningful damage and dealt a fair share of their side's damage.
     J'zargo was never in serious danger.
     J'zargo killed none of the 3 who died on the other side.
   [Uthgerd, about themself]
-    Uthgerd took no damage worth the name and dealt a fair share of their side's damage.
+    Uthgerd took no meaningful damage and dealt a fair share of their side's damage.
     Uthgerd was never in serious danger.
     Uthgerd killed none of the 3 who died on the other side.
   [Jenassa, about themself]
-    Jenassa took no damage worth the name and dealt a fair share of their side's damage.
+    Jenassa took no meaningful damage and dealt a fair share of their side's damage.
     Jenassa was never in serious danger.
     Jenassa killed none of the 3 who died on the other side.
   [Erik, about themself]
-    Erik took no damage worth the name and dealt a fair share of their side's damage.
+    Erik took no meaningful damage and dealt a fair share of their side's damage.
     Erik was never in serious danger.
     Erik killed none of the 3 who died on the other side.
   [Borgakh, about themself]
-    Borgakh took no damage worth the name and dealt a fair share of their side's damage.
+    Borgakh took no meaningful damage and dealt a fair share of their side's damage.
     Borgakh was never in serious danger.
     Borgakh killed none of the 3 who died on the other side.
 
@@ -1100,9 +1100,9 @@ Six Forsworn. Two fall, then the player is struck down and carried away mid-figh
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt only a small part of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt only a small part of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt only a small part of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt only a small part of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt only a small part of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt only a small part of their side's damage; was never near death; killed none of the other side.
 
 ==== Carried off / duo (2) ====
 Six Forsworn. Two fall, then the player is struck down and carried away mid-fight (a death-alternative mod like Revenge and Respawn, or a teleport): the battle ends there with four Forsworn alive.
@@ -1131,9 +1131,9 @@ Six Forsworn. Two fall, then the player is struck down and carried away mid-figh
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Lydia; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt only a small part of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt only a small part of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt only a small part of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt only a small part of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt only a small part of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt only a small part of their side's damage; was never near death; killed none of the other side.
 
 ==== Carried off / party (5) ====
 Six Forsworn. Two fall, then the player is struck down and carried away mid-fight (a death-alternative mod like Revenge and Respawn, or a teleport): the battle ends there with four Forsworn alive.
@@ -1179,9 +1179,9 @@ Six Forsworn. Two fall, then the player is struck down and carried away mid-figh
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Lydia; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
 
 ==== Carried off / large (10) ====
 Six Forsworn. Two fall, then the player is struck down and carried away mid-fight (a death-alternative mod like Revenge and Respawn, or a teleport): the battle ends there with four Forsworn alive.
@@ -1249,9 +1249,9 @@ Six Forsworn. Two fall, then the player is struck down and carried away mid-figh
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Lydia; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
 
 ==== Back on your feet / solo (1) ====
 Six bandits. The player is struck down twice, and each time a death-alternative mod (Stay In The Fight, Sacrosanct's Fortitude) puts them straight back on their feet with their health restored. Nobody heals them.
@@ -1640,9 +1640,9 @@ Six Forsworn are too much: two fall, the party takes a beating and runs, and the
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Kaira; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
 
 ==== Fled / duo (2) ====
 Six Forsworn are too much: two fall, the party takes a beating and runs, and the Forsworn give up the chase. The battle ends where it was, with four Forsworn alive.
@@ -1671,9 +1671,9 @@ Six Forsworn are too much: two fall, the party takes a beating and runs, and the
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Lydia; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
 
 ==== Fled / party (5) ====
 Six Forsworn are too much: two fall, the party takes a beating and runs, and the Forsworn give up the chase. The battle ends where it was, with four Forsworn alive.
@@ -1719,9 +1719,9 @@ Six Forsworn are too much: two fall, the party takes a beating and runs, and the
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Lydia; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
 
 ==== Fled / large (10) ====
 Six Forsworn are too much: two fall, the party takes a beating and runs, and the Forsworn give up the chase. The battle ends where it was, with four Forsworn alive.
@@ -1789,9 +1789,9 @@ Six Forsworn are too much: two fall, the party takes a beating and runs, and the
   [Forsworn (an enemy who lived), about the party]
     The first Forsworn: took a brutal amount of damage; dealt only a small part of their side's damage; was killed by Kaira; killed none of the other side.
     The second Forsworn: took a brutal amount of damage; dealt a fair share of their side's damage; was killed by Lydia; killed none of the other side.
-    The fourth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The fifth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
-    The sixth Forsworn: took no damage worth the name; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fourth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The fifth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
+    The sixth Forsworn: took no meaningful damage; dealt a fair share of their side's damage; was never near death; killed none of the other side.
 
 ==== Allies: Neloth / solo (1) ====
 Five Dwemer automatons. Neloth (not a follower) fights them too, with his Ash Guardian: he strikes every one, his spells catch a follower, the guardian draws blows and finishes the second Dwarven Sphere.
@@ -1806,7 +1806,7 @@ Five Dwemer automatons. Neloth (not a follower) fights them too, with his Ash Gu
   [a witness, about the fighters]
     Kaira: took solid wounds; dealt all the damage on their side; was never near death; killed 4 of the other side.
   [Neloth (an ally), about themself]
-    Neloth took no damage worth the name and dealt a fair share of their side's damage.
+    Neloth took no meaningful damage and dealt a fair share of their side's damage.
     Neloth was never in serious danger.
     Neloth killed 1 of the 5 who died on the other side: Dwarven Sphere.
     1 of them through Ash Guardian.
@@ -1833,7 +1833,7 @@ Five Dwemer automatons. Neloth (not a follower) fights them too, with his Ash Gu
   [Lydia, about the others]
     Kaira: took solid wounds; dealt a fair share of their side's damage; was never near death; killed 2 of the other side.
   [Neloth (an ally), about themself]
-    Neloth took no damage worth the name and dealt a large share of their side's damage.
+    Neloth took no meaningful damage and dealt a large share of their side's damage.
     Neloth was never in serious danger.
     Neloth killed 1 of the 5 who died on the other side: Dwarven Sphere.
     1 of them through Ash Guardian.
@@ -1877,7 +1877,7 @@ Five Dwemer automatons. Neloth (not a follower) fights them too, with his Ash Gu
     Brelyna was never in serious danger.
     Brelyna killed none of the 5 who died on the other side.
   [Neloth (an ally), about themself]
-    Neloth took no damage worth the name and dealt a large share of their side's damage.
+    Neloth took no meaningful damage and dealt a large share of their side's damage.
     Neloth was never in serious danger.
     Neloth killed 1 of the 5 who died on the other side: Dwarven Sphere.
     1 of them through Ash Guardian.
@@ -1946,7 +1946,7 @@ Five Dwemer automatons. Neloth (not a follower) fights them too, with his Ash Gu
     Borgakh was never in serious danger.
     Borgakh killed none of the 5 who died on the other side.
   [Neloth (an ally), about themself]
-    Neloth took no damage worth the name and dealt a large share of their side's damage.
+    Neloth took no meaningful damage and dealt a large share of their side's damage.
     Neloth was never in serious danger.
     Neloth killed 1 of the 5 who died on the other side: Dwarven Sphere.
     1 of them through Ash Guardian.
@@ -2030,11 +2030,11 @@ Four bandits. The player picks off three from the shadows and is never seen; the
     Marcurio was never in serious danger.
     Marcurio killed none of the 3 who died on the other side.
   [Aela, about themself]
-    Aela took no damage worth the name and dealt only a small part of their side's damage.
+    Aela took no meaningful damage and dealt only a small part of their side's damage.
     Aela was never in serious danger.
     Aela killed none of the 3 who died on the other side.
   [Brelyna, about themself]
-    Brelyna took no damage worth the name and dealt only a small part of their side's damage.
+    Brelyna took no meaningful damage and dealt only a small part of their side's damage.
     Brelyna was never in serious danger.
     Brelyna killed none of the 3 who died on the other side.
   [Bandit (an enemy who lived), told]
@@ -2067,19 +2067,19 @@ Four bandits. The player picks off three from the shadows and is never seen; the
   [Lydia, about the others]
     None of them was seriously hurt or in any real danger.
   [Marcurio, about themself]
-    Marcurio took no damage worth the name and dealt only a small part of their side's damage.
+    Marcurio took no meaningful damage and dealt only a small part of their side's damage.
     Marcurio was never in serious danger.
     Marcurio killed none of the 3 who died on the other side.
   [Aela, about themself]
-    Aela took no damage worth the name and dealt only a small part of their side's damage.
+    Aela took no meaningful damage and dealt only a small part of their side's damage.
     Aela was never in serious danger.
     Aela killed none of the 3 who died on the other side.
   [Brelyna, about themself]
-    Brelyna took no damage worth the name and dealt only a small part of their side's damage.
+    Brelyna took no meaningful damage and dealt only a small part of their side's damage.
     Brelyna was never in serious danger.
     Brelyna killed none of the 3 who died on the other side.
   [J'zargo, about themself]
-    J'zargo took no damage worth the name and dealt only a small part of their side's damage.
+    J'zargo took no meaningful damage and dealt only a small part of their side's damage.
     J'zargo was never in serious danger.
     J'zargo killed none of the 3 who died on the other side.
   [Uthgerd, about themself]
@@ -2087,7 +2087,7 @@ Four bandits. The player picks off three from the shadows and is never seen; the
     Uthgerd was never in serious danger.
     Uthgerd killed none of the 3 who died on the other side.
   [Jenassa, about themself]
-    Jenassa took no damage worth the name and dealt only a small part of their side's damage.
+    Jenassa took no meaningful damage and dealt only a small part of their side's damage.
     Jenassa was never in serious danger.
     Jenassa killed none of the 3 who died on the other side.
   [Erik, about themself]
@@ -2125,7 +2125,7 @@ A Blood Dragon at Whiterun. Six Whiterun guards fight it too: their arrows do a 
   [a witness, about the fighters]
     Kaira: took solid wounds; dealt all the damage on their side; was never near death; killed 1 of the other side.
   [Whiterun Guard (an ally), about themself]
-    Whiterun Guard took no damage worth the name and dealt only a small part of their side's damage.
+    Whiterun Guard took no meaningful damage and dealt only a small part of their side's damage.
     Whiterun Guard was never in serious danger.
     Whiterun Guard killed none of the 1 who died on the other side.
   [Whiterun Guard (an ally), about the party]
@@ -2151,7 +2151,7 @@ A Blood Dragon at Whiterun. Six Whiterun guards fight it too: their arrows do a 
   [Lydia, about the others]
     Kaira: took solid wounds; dealt a fair share of their side's damage; was never near death; killed 1 of the other side.
   [Whiterun Guard (an ally), about themself]
-    Whiterun Guard took no damage worth the name and dealt only a small part of their side's damage.
+    Whiterun Guard took no meaningful damage and dealt only a small part of their side's damage.
     Whiterun Guard was never in serious danger.
     Whiterun Guard killed none of the 1 who died on the other side.
   [Whiterun Guard (an ally), about the party]
@@ -2194,7 +2194,7 @@ A Blood Dragon at Whiterun. Six Whiterun guards fight it too: their arrows do a 
     Brelyna was never in serious danger.
     Brelyna killed none of the 1 who died on the other side.
   [Whiterun Guard (an ally), about themself]
-    Whiterun Guard took no damage worth the name and dealt only a small part of their side's damage.
+    Whiterun Guard took no meaningful damage and dealt only a small part of their side's damage.
     Whiterun Guard was never in serious danger.
     Whiterun Guard killed none of the 1 who died on the other side.
   [Whiterun Guard (an ally), about the party]
@@ -2262,7 +2262,7 @@ A Blood Dragon at Whiterun. Six Whiterun guards fight it too: their arrows do a 
     Borgakh was never in serious danger.
     Borgakh killed none of the 1 who died on the other side.
   [Whiterun Guard (an ally), about themself]
-    Whiterun Guard took no damage worth the name and dealt a fair share of their side's damage.
+    Whiterun Guard took no meaningful damage and dealt a fair share of their side's damage.
     Whiterun Guard was never in serious danger.
     Whiterun Guard killed none of the 1 who died on the other side.
   [Whiterun Guard (an ally), about the party]

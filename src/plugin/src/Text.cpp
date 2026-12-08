@@ -123,7 +123,7 @@ namespace BSM::Text
 
 			// ---------------------------------------------------------------- wounds taken, damage done
 			{ "Wounds", "personal.wounds_dealt", "{name} {wounds} and {dealt}.", "{wounds} is one of wounds.*, {dealt} one of dealt.*" },
-			{ "Wounds", "wounds.none", "took no damage worth the name", "" },
+			{ "Wounds", "wounds.none", "took no meaningful damage", "" },
 			{ "Wounds", "wounds.light", "took only light wounds", "" },
 			{ "Wounds", "wounds.solid", "took solid wounds", "" },
 			{ "Wounds", "wounds.bad", "was badly hurt, taking nearly a full body's worth of damage", "" },

@@ -258,7 +258,7 @@ namespace
 		const auto elk = BuildSummary(b, kElk, "Elk", {});
 		Check(!elk.participant && elk.personal.empty(), "what never fought is a witness, not a fighter", SummaryText(elk));
 		const auto other = SummaryText(BuildSummary(b, kLydia, "Jenassa", {}));
-		Check(Has(other, "Kaira: took no damage worth the name; dealt most of their side's damage; went in already close to death from earlier wounds; killed 1 of the other side."), "the companion's line", other);
+		Check(Has(other, "Kaira: took no meaningful damage; dealt most of their side's damage; went in already close to death from earlier wounds; killed 1 of the other side."), "the companion's line", other);
 
 		// someone who fights an enemy of the party is part of it; hurt further while already low counts as near death
 		Battle c;
@@ -302,7 +302,7 @@ namespace
 		const auto hero = SummaryText(BuildSummary(b, kHero, "Kaira", {}));
 		Check(Has(hero, "Who killed the enemies: Lydia 3 (Cave Bear x2 and Cultist); Kaira 1 (Giant)."), "tally by final blow", hero);
 		Check(Has(hero, "Uthgerd was killed by Giant.") && !Has(hero, "by accident"), "nobody is accused of killing an ally they never struck", hero);
-		Check(Has(hero, "Kaira took no damage worth the name and dealt only a small part of their side's damage."), "a healer is not told as the one who did the fighting", hero);
+		Check(Has(hero, "Kaira took no meaningful damage and dealt only a small part of their side's damage."), "a healer is not told as the one who did the fighting", hero);
 	}
 
 	// Injury mods (Blade and Blunt, Wildcat) and dismemberment (Dismembering Framework, the game's own beheading).
@@ -505,7 +505,7 @@ namespace
 				&& !Has(hunterTold, "own side") && !Has(hunterTold, "Hunter suffered"),
 			"a bystander hit by the player's side: told as an accident", hunterTold);
 		const auto hunterHidden = SummaryText(BuildSummary(b, kMage, "Hunter", quiet));
-		Check(!Has(hunterHidden, "from Kaira") && !Has(hunterHidden, "drained") && !Has(hunterHidden, "friendly fire") && Has(hunterHidden, "Hunter took no damage worth the name"),
+		Check(!Has(hunterHidden, "from Kaira") && !Has(hunterHidden, "drained") && !Has(hunterHidden, "friendly fire") && Has(hunterHidden, "Hunter took no meaningful damage"),
 			"a bystander hit by the player's side: left out", hunterHidden);
 
 		const auto bandit = SummaryText(BuildSummary(b, kBandit1, "Bandit", quiet));
@@ -902,7 +902,7 @@ namespace
 			"the kill and the work, told apart", hero);
 		Check(Has(hero, "Kaira drank 3 potions in the fight: Potion of Healing x2 and Potion of Fortify Two-handed."), "potions drunk, one drink counted once", hero);
 		const auto lydia = SummaryText(BuildSummary(b, kLydia, "Lydia", {}));
-		Check(Has(lydia, "Lydia took no damage worth the name and dealt most of their side's damage.") && Has(lydia, "Lydia used a poison in the fight: Deadly Venom."),
+		Check(Has(lydia, "Lydia took no meaningful damage and dealt most of their side's damage.") && Has(lydia, "Lydia used a poison in the fight: Deadly Venom."),
 			"her own share and her poison", lydia);
 		NarrativeOptions numbers;
 		numbers.showNumbers = true;
