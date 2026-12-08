@@ -125,9 +125,14 @@
 	footer { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
 	footer button { height: 36px; padding: 0 22px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 4px; font-size: 15px; cursor: pointer; }
 	.tabs .pages, .told .pages { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 14px; }
-	.told .spacer { flex: 1; }
-	.summary > * { display: none; }
-	.summary > .shown { display: block; }
+	.told #told { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+	.told #told button.off { display: none; }
+	.told .pages span, .spg span { white-space: nowrap; }
+	.summary { display: flex; flex-direction: column; }
+	#summary { flex: 1; min-height: 0; overflow: hidden; }
+	.spg { display: flex; justify-content: flex-end; gap: 8px; align-items: center; padding-top: 8px; color: var(--dim); font-family: var(--sans); font-size: 14px; }
+	#summary > * { display: none; }
+	#summary > .shown { display: block; }
 	.empty { grid-column: 2; display: flex; align-items: center; justify-content: center; color: var(--dim); font-family: var(--serif); font-size: 20px; }
 </style>
 </head>
@@ -184,9 +189,10 @@
 			</section>
 
 			<section class="view" id="v-summary">
-				<div class="told"><span id="l-told_to"></span><span id="told"></span><span class="spacer"></span>
-					<div class="pages"><button class="pg" id="su-prev">&lsaquo;</button><span id="su-page"></span><button class="pg" id="su-next">&rsaquo;</button></div></div>
-				<div class="summary" id="summary"></div>
+				<div class="told"><span id="l-told_to"></span><span id="told"></span>
+					<div class="pages"><button class="pg" id="tl-prev">&lsaquo;</button><span id="tl-page"></span><button class="pg" id="tl-next">&rsaquo;</button></div></div>
+				<div class="summary"><div id="summary"></div>
+					<div class="spg"><button class="pg" id="su-prev">&lsaquo;</button><span id="su-page"></span><button class="pg" id="su-next">&rsaquo;</button></div></div>
 			</section>
 		</main>
 
@@ -201,7 +207,7 @@
 // Filled by BattleSummaries.dll: bsData({labels: {key: text}, battles: [newest first]}). Every word on the page comes
 // from labels (the player's BattleSummaries_Text.ini can reword them); names and places are the game's.
 let L = {}, BATTLES = [];
-let curId = null, bPage = 0, pPage = 0, ePage = 0, sPage = 0, sel = 0, toldTo = null, tab = "party";
+let curId = null, bPage = 0, pPage = 0, ePage = 0, sPage = 0, nPage = 0, sel = 0, toldTo = null, tab = "party";
 const PER_BATTLE_PAGE = 5, PER_PARTY_PAGE = 6, PER_ENEMY_PAGE = 8;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -289,6 +295,7 @@ function render() {
 	$("told").innerHTML = told.map((t, i) => `<button class="${t.name === toldTo ? "on" : ""}" data-n="${i}">${esc(t.name)}</button>`).join("");
 	const t = told.find(x => x.name === toldTo);
 	$("summary").innerHTML = t ? t.parts.map((part, i) => `<div class="${i === 0 ? "head" : "sub"}">${esc(part.head)}</div>` + part.lines.map(l => `<p>${esc(l)}</p>`).join("")).join("") : "";
+	pageNames();
 	pageSummary();
 }
 
@@ -328,11 +335,30 @@ function detail(party, i) {
 		<div class="card"><h3>${T("box_saves")}</h3><div class="note">${saves.length ? saves.join("<br>") : T("no_saves")}</div></div>`;
 }
 
+// the names told are dealt into pages of two rows; their pager shows only when they do not all fit
+function pageNames() {
+	const kids = [...$("told").children], box = $("tl-page").parentNode;
+	box.style.visibility = "hidden";   // kept in the row, so the names are measured at the width they get
+	if (!$("v-summary").classList.contains("on") || !kids.length) return;
+	kids.forEach(k => k.classList.remove("off"));
+	const pageOf = [];
+	let page = 0, rows = 1, top = kids[0].offsetTop;
+	for (const k of kids) {
+		if (k.offsetTop > top) { top = k.offsetTop; if (++rows > 2) { page++; rows = 1; } }
+		pageOf.push(page);
+	}
+	const pages = page + 1;
+	nPage = Math.max(0, Math.min(nPage, pages - 1));
+	kids.forEach((k, i) => k.classList.toggle("off", pageOf[i] !== nPage));
+	if (pages > 1) { box.style.visibility = ""; pager("tl", nPage, pages); }
+}
+
 // the summary never scrolls: its paragraphs are dealt into pages that fit the box
 function pageSummary() {
 	const box = $("summary"), kids = [...box.children];
 	const visible = $("v-summary").classList.contains("on");
 	if (!visible || !kids.length) { kids.forEach(k => k.classList.add("shown")); $("su-page").parentNode.style.visibility = "hidden"; return; }
+	$("su-page").parentNode.style.visibility = "hidden";
 	kids.forEach(k => k.classList.add("shown"));
 	const style = getComputedStyle(box);
 	const avail = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
@@ -354,7 +380,7 @@ function pageSummary() {
 // the Allies tab shows the party's table (v-party) with the allies in it
 function showTab(name) {
 	if (name !== tab) sel = pPage = 0;
-	tab = name; sPage = 0;
+	tab = name; sPage = nPage = 0;
 	const view = name === "allies" ? "party" : name;
 	document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
 	document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + view));
@@ -364,13 +390,14 @@ document.addEventListener("click", ev => {
 	const t = ev.target.closest("[data-id], [data-i], [data-tab], [data-n], button.pg, #close");
 	if (!t || t.disabled) return;
 	if (t.id === "close") { if (window.bsClose) window.bsClose(""); return; }
-	if (t.dataset.id !== undefined) { curId = +t.dataset.id; sel = pPage = ePage = sPage = 0; toldTo = null; }
+	if (t.dataset.id !== undefined) { curId = +t.dataset.id; sel = pPage = ePage = sPage = nPage = 0; toldTo = null; }
 	else if (t.dataset.i !== undefined) sel = +t.dataset.i;
 	else if (t.dataset.tab) showTab(t.dataset.tab);
 	else if (t.dataset.n !== undefined) { toldTo = (BATTLES.find(b => b.id === curId).told[+t.dataset.n] || {}).name; sPage = 0; }
 	else if (t.id === "bl-prev") bPage--; else if (t.id === "bl-next") bPage++;
 	else if (t.id === "pa-prev") { pPage--; sel = pPage * PER_PARTY_PAGE; } else if (t.id === "pa-next") { pPage++; sel = pPage * PER_PARTY_PAGE; }
 	else if (t.id === "en-prev") ePage--; else if (t.id === "en-next") ePage++;
+	else if (t.id === "tl-prev") nPage--; else if (t.id === "tl-next") nPage++;
 	else if (t.id === "su-prev") sPage--; else if (t.id === "su-next") sPage++;
 	render();
 });

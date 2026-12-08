@@ -242,7 +242,7 @@ namespace BSM::Text
 			{ "Stats", "stats.told_to", "As told to:", "the Summary tab: whose summary is shown" },
 			{ "Stats", "stats.page", "{page} of {pages}", "" },
 			{ "Stats", "stats.close", "Close", "" },
-			{ "Stats", "stats.footer", "Figures for this session only. The summaries NPCs hear give amounts in words.", "" },
+			{ "Stats", "stats.footer", "Stats shown are per game session.", "" },
 			{ "Stats", "stats.empty", "No battles yet this session.", "shown on the page when it is opened before any battle" },
 			{ "Stats", "stats.clashes", "{count} clashes", "" },
 			{ "Stats", "stats.times", "\xC3\x97" "{count}", "how often a summon was called up or a shout used" },
