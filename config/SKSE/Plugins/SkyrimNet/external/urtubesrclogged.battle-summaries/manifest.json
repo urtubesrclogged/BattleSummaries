@@ -22,7 +22,7 @@
   "languages": [
     "en"
   ],
-  "version": "1.6.1",
-  "changelog": "Allies: someone not in your party who fights your enemies (Neloth, Whiterun's guards) is told apart from the party, with their own kills. Fixes for quest NPCs fighting beside you, crossfire from allies, auras, witnesses who did nothing, and names of cleaned-up bodies.",
+  "version": "1.7.0",
+  "changelog": "Battle times told in game time by default. A Magelight UI page with the battle details of this session (hotkey, or Magelight's panel). Optional: shouts used and the party's most used weapon and spell. Fixes: summons get no summaries and are never witnesses; followers near a battle are part of it; a witness who missed who made a kill says so.",
   "min_skyrimnet_version": "0.25.0"
 }

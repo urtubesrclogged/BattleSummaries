@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0
+
+**New**
+- Battle times are told in game time by default (no more 10 second battles that took 30 in-game minutes).
+- Stats/debug view: a new Magelight UI page that shows the actual battle summary details for your session (thanks to Nosimo for the idea).
+  - Hotkey configurable (in the SkyrimNet console) or accessible through the new Magelight panel (Page Up by default with Magelight 1.11).
+- Optional: shouts used, and the party's most used weapon and spell (both off by default).
+
+**Bug Fixes**
+- Summons no longer get summaries of their own or count as witnesses.
+- "took no damage worth the name" now reads "took no meaningful damage".
+- Followers are part of any battle they're near, even if they never drew a weapon.
+- A witness who missed who made a kill says so, rather than blaming "an unseen attacker".
+
 ## 1.6.1
 
 **Improvements**
