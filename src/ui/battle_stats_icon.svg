@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
+<defs>
+  <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262d38"/><stop offset="1" stop-color="#12161b"/></linearGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2f5f8"/><stop offset=".5" stop-color="#b3bdc9"/><stop offset="1" stop-color="#66717f"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d9a0"/><stop offset=".5" stop-color="#d8b46a"/><stop offset="1" stop-color="#8f6d34"/></linearGradient>
+  <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e1cd"/><stop offset="1" stop-color="#c9bda1"/></linearGradient>
+  <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a2a"/><stop offset="1" stop-color="#3a2419"/></linearGradient>
+  <g id="sword">
+    <path d="M0 -42 L3.6 -33 L3.6 14 L0 18 L-3.6 14 L-3.6 -33 Z" fill="url(#blade)"/>
+    <line x1="0" y1="-32" x2="0" y2="13" stroke="#55606d" stroke-width="1"/>
+    <path d="M-12 16 Q-6 19 0 17 Q6 19 12 16 L13 20 Q6 23 0 21 Q-6 23 -13 20 Z" fill="url(#brass)"/>
+    <rect x="-3" y="21" width="6" height="13" rx="1.5" fill="#4a3426"/>
+    <g stroke="#8f6d34" stroke-width="1.2"><line x1="-3" y1="24.5" x2="3" y2="23"/><line x1="-3" y1="28.5" x2="3" y2="27"/><line x1="-3" y1="32" x2="3" y2="30.5"/></g>
+    <path d="M0 33 l4.5 4.5 l-4.5 4.5 l-4.5 -4.5 z" fill="url(#brass)"/>
+  </g>
+</defs>
+<rect x="4" y="4" width="120" height="120" rx="26" fill="url(#tile)"/>
+<rect x="4.5" y="4.5" width="119" height="119" rx="25.5" fill="none" stroke="#3a4350" stroke-width="1"/>
+<g transform="translate(64 64) scale(0.92) translate(-64 -62.6)">
+<use href="#sword" transform="translate(64 42) rotate(-36)"/>
+<use href="#sword" transform="translate(64 42) rotate(36)"/>
+<path d="M17 88 Q41 80 64 90 Q87 80 111 88 L111 112 Q87 104 64 114 Q41 104 17 112 Z" fill="url(#cover)"/>
+<path d="M20 85 Q42 77 63 87 L63 108 Q42 99 20 106 Z" fill="url(#page)"/>
+<path d="M108 85 Q86 77 65 87 L65 108 Q86 99 108 106 Z" fill="url(#page)"/>
+<line x1="64" y1="87" x2="64" y2="109" stroke="#8a7d62" stroke-width="1.2"/>
+<g stroke="#8a7a5e" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".8"><path d="M26 92 Q41 87 57 93"/><path d="M26 97 Q41 92 57 98"/><path d="M26 102 Q38 98 50 102"/><path d="M71 93 Q87 87 102 91"/><path d="M71 98 Q87 92 102 96"/><path d="M71 103 Q83 98 94 100"/></g>
+<path d="M68 87 L68 118 L71 115 L74 118 L74 86 Z" fill="#a8322a"/>
+</g>
+</svg>

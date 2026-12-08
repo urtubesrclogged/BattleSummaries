@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+**Bug Fixes**
+- Battle Stats now has its own icon in Magelight UI's mod list.
+- The Battle Stats Allies tab no longer lists weapons, spells and stealth, which are only recorded for your party.
+
 ## 1.7.0
 
 **New**

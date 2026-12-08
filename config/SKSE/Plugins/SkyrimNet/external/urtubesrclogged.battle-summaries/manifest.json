@@ -22,7 +22,7 @@
   "languages": [
     "en"
   ],
-  "version": "1.7.0",
-  "changelog": "Battle times told in game time by default. A Magelight UI page with the battle details of this session (hotkey, or Magelight's panel). Optional: shouts used and the party's most used weapon and spell. Fixes: summons get no summaries and are never witnesses; followers near a battle are part of it; a witness who missed who made a kill says so.",
+  "version": "1.7.1",
+  "changelog": "1.7.1: Battle Stats has its own icon in Magelight UI's mod list. 1.7.0: Battle times told in game time by default. A Magelight UI page with the battle details of this session (hotkey, or Magelight's panel). Optional: shouts used and the party's most used weapon and spell. Fixes: summons get no summaries and are never witnesses; followers near a battle are part of it; a witness who missed who made a kill says so.",
   "min_skyrimnet_version": "0.25.0"
 }

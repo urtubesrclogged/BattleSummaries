@@ -161,6 +161,12 @@ namespace BSM::StatsPage
 			ML::LauncherEntryDesc e{};
 			e.size = sizeof(e);
 			e.title = title.c_str();
+			// the card's icon, beside the page (Magelight reads a page's own folder); missing = Magelight's drawn letter
+			const auto           iconFile = PagePath().parent_path() / "battle_stats_icon.png";
+			const auto           iconU8 = iconFile.u8string();
+			const std::string    icon(iconU8.begin(), iconU8.end());
+			if (std::filesystem::exists(iconFile)) e.iconPath = icon.c_str();
+			else SKSE::log::warn("Stats page: {} is missing; Magelight UI's list shows a letter instead", icon);
 			e.open = &OnLauncherPick;
 			if (const auto r = g_ml->SetViewLauncherEntry(g_view.load(), &e); r != ML::Result::Ok) {
 				SKSE::log::warn("Stats page: not listed in Magelight UI's list of mod pages ({}: {})", static_cast<int>(r), g_ml->GetLastErrorMessage(g_mod));

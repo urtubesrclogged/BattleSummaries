@@ -265,6 +265,9 @@ function render() {
 	if (tab === "allies" && !allies.length) showTab("party");
 	const party = (tab === "allies" ? allies : b.party) || [];
 	$("l-col_member").innerHTML = T(tab === "allies" ? "col_ally" : "col_member");
+	// only the party's own blows are looked at for weapons, spells, sneak attacks and who saw them: an ally's are not
+	const ally = tab === "allies";
+	$("l-col_unseen").style.display = ally ? "none" : "";
 	sel = Math.min(sel, Math.max(0, party.length - 1));
 	const pPages = Math.max(1, Math.ceil(party.length / PER_PARTY_PAGE));
 	pPage = Math.min(pPage, pPages - 1);
@@ -276,11 +279,12 @@ function render() {
 		return `<tr class="row ${p.summon ? "summon" : ""} ${i === sel ? "on" : ""}" data-i="${i}">
 		<td><div class="who">${esc(p.name)} <small>${esc(p.tag)}</small></div></td>
 		<td>${barCell(p.dealt, "dealt", "")}</td><td>${barCell(p.taken, "taken", "taken")}</td><td>${barCell(p.healed, "healed", "heal")}</td>
-		<td class="kills">${p.kills || dash}</td><td>${p.unseen || dash}</td><td>${p.close || dash}</td></tr>`;
+		<td class="kills">${p.kills || dash}</td>${ally ? "" : `<td>${p.unseen || dash}</td>`}<td>${p.close || dash}</td></tr>`;
 	}).join("");
 	$("pa-pages").style.visibility = (tab === "party" || tab === "allies") && pPages > 1 ? "" : "hidden";
 	pager("pa", pPage, pPages);
-	$("detail").innerHTML = party.length ? detail(party, sel) : "";
+	$("detail").innerHTML = party.length ? detail(party, sel, ally) : "";
+	$("detail").style.gridTemplateColumns = `repeat(${ally ? 3 : 4}, 1fr)`;
 
 	// enemies
 	const enemies = b.enemies || [];
@@ -308,8 +312,8 @@ function render() {
 	pageSummary();
 }
 
-// the chosen party row: most used, stealth, summons, saves
-function detail(party, i) {
+// the chosen party row: most used, stealth, summons, saves; an ally's: shouts, summons, saves (nothing else is kept for them)
+function detail(party, i, ally) {
 	const p = party[i];
 	const most = (u) => u ? `${esc(u[0])} (${u[1]})` : "&ndash;";
 	const shouts = p.shouts && p.shouts.length ? p.shouts.map(s => `${esc(s[0])} ${T("times", { count: s[1] })}`).join(", ") : "&ndash;";
@@ -333,13 +337,13 @@ function detail(party, i) {
 	if (p.savedBy && p.savedBy.length) saves.push(T("saved_by", { names: "<b>" + names(p.savedBy) + "</b>" }));
 	return `
 		<div class="card"><h3>${T("box_most", { name: esc(p.name) })}</h3>
-			<div class="kv"><span>${T("most_weapon")}</span><span>${most(p.weapon)}</span></div>
-			<div class="kv"><span>${T("most_spell")}</span><span>${most(p.spell)}</span></div>
+			${ally ? "" : `<div class="kv"><span>${T("most_weapon")}</span><span>${most(p.weapon)}</span></div>
+			<div class="kv"><span>${T("most_spell")}</span><span>${most(p.spell)}</span></div>`}
 			<div class="kv"><span>${T("most_shouts")}</span><span>${shouts}</span></div></div>
-		<div class="card"><h3>${T("box_stealth")}</h3>
+		${ally ? "" : `<div class="card"><h3>${T("box_stealth")}</h3>
 			<div class="kv"><span>${T("sneak_attacks")}</span><span>${p.sneak || "&ndash;"}</span></div>
 			<div class="kv"><span>${T("sneak_damage")}</span><span>${p.sneakDamage ? fmt(p.sneakDamage) : "&ndash;"}</span></div>
-			<div class="kv"><span>${T("unseen_kills")}</span><span>${p.unseen || "&ndash;"}</span></div></div>
+			<div class="kv"><span>${T("unseen_kills")}</span><span>${p.unseen || "&ndash;"}</span></div></div>`}
 		<div class="card"><h3>${T("box_summons")}</h3>${summons}</div>
 		<div class="card"><h3>${T("box_saves")}</h3><div class="note">${saves.length ? saves.join("<br>") : T("no_saves")}</div></div>`;
 }

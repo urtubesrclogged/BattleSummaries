@@ -38,6 +38,7 @@ files = [(dll, "SKSE/Plugins/BattleSummaries.dll"), (j("config", "SKSE", "Plugin
 files.append((j("config", "SKSE", "Plugins", "BattleSummaries_Text.default.ini"), "SKSE/Plugins/BattleSummaries_Text.default.ini"))
 # the battle stats page (shown by Magelight UI, when it is installed)
 files.append((j("config", "SKSE", "Plugins", "BattleSummaries", "stats.html"), "SKSE/Plugins/BattleSummaries/stats.html"))
+files.append((j("config", "SKSE", "Plugins", "BattleSummaries", "battle_stats_icon.png"), "SKSE/Plugins/BattleSummaries/battle_stats_icon.png"))
 files += [(f, "Scripts/" + os.path.basename(f)) for f in sorted(glob.glob(j("build", "papyrus", "BattleSummaries_*.pex")))]
 files += [(f, "Source/Scripts/" + os.path.basename(f)) for f in sorted(glob.glob(j("src", "papyrus", "BattleSummaries_*.psc")))]
 base = j("config", "SKSE", "Plugins", "SkyrimNet", "external", layer)
