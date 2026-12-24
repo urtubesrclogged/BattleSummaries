@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2
+
+**Compatibility**
+- Updated the prompt to be ready for SkyrimNet 1.5.0 (thanks to Min).
+
 ## 1.7.1
 
 **Bug Fixes**
