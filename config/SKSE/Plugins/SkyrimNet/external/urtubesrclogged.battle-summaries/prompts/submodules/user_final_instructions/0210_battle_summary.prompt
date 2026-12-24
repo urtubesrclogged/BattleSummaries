@@ -8,9 +8,9 @@
 {% set battleSummary = battle_summary(npc.UUID) %}
 {% if battleSummary.show %}
 {% if battleSummary.ongoing %}
-**THE BATTLE UNDERWAY (what has happened so far):**
+## THE BATTLE UNDERWAY (what has happened so far)
 {% else %}
-**THE BATTLE FOUGHT {{ upper(battleSummary.age) }} (what actually happened):**
+## THE BATTLE FOUGHT {{ upper(battleSummary.age) }} (what actually happened)
 {% endif %}
 {% for line in battleSummary.general %}
 - {{ line }}
