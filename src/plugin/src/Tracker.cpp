@@ -687,7 +687,10 @@ namespace BSM::Tracker
 			listeners.insert(listeners.end(), watched.begin(), watched.end());
 			std::string day;
 			if (auto* cal = RE::Calendar::GetSingleton(); cal && a_b.startedClock >= 0.0f) day = cal->GetDayName();
-			StatsPage::Record(a_b.id, Stats::Of(a_b, day, listeners, Opts()));
+			// not endedGameHours: that is after the wind-down, and a save made in between has the fight behind it
+			float hours = a_b.endedGameHours, clock = 0.0f;
+			GameClockAt(a_b.endedAt, hours, clock);
+			StatsPage::Record(a_b.id, hours, Stats::Of(a_b, day, listeners, Opts()));
 		}
 
 		void End(double a_foughtUntil)

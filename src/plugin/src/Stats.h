@@ -9,6 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,6 +31,16 @@ namespace BSM::Stats
 	// a_day: the weekday it was fought on ("Morndas"); empty when not known.
 	// a_listeners: whose summary the Summary tab offers, in order (Listeners(), then one who only watched).
 	[[nodiscard]] nlohmann::json Of(const Battle& a_battle, const std::string& a_day, const std::vector<Listener>& a_listeners, const NarrativeOptions& a_opt);
+
+	// When and by whom a battle was fought: the game hours passed when its fighting stopped, and the character's ID.
+	struct Moment
+	{
+		float         gameHours{ 0.0f };
+		std::uint32_t character{ 0 };
+	};
+
+	// Whether a battle never happened in the game just loaded: another character's, or fought after the save was made.
+	[[nodiscard]] bool Undone(const Moment& a_battle, const Moment& a_loaded);
 
 	// The page's own words (its headings, column names, buttons), from the text table.
 	[[nodiscard]] nlohmann::json Labels();

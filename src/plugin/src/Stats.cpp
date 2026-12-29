@@ -255,6 +255,12 @@ namespace BSM::Stats
 		return j;
 	}
 
+	bool Undone(const Moment& a_battle, const Moment& a_loaded)
+	{
+		constexpr float kRounding = 0.002f;  // game hours are a float: about 7 game seconds, finer than it can tell late in a long game
+		return a_battle.character != a_loaded.character || a_battle.gameHours > a_loaded.gameHours + kRounding;
+	}
+
 	nlohmann::json Labels()
 	{
 		nlohmann::json j;

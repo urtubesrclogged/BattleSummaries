@@ -1462,6 +1462,12 @@ namespace
 			"on the game clock: when, how long, how long the summons fought, in game time", c.dump());
 		b.Death(kHero, kChief, 120);
 		Check(Stats::Of(b, "", {}, {})["outcome"] == "lost", "the player fell: lost", "");
+		{
+			const Stats::Moment fought{ 114.25f, 7 };
+			Check(!Stats::Undone(fought, { 114.25f, 7 }) && !Stats::Undone(fought, { 200.0f, 7 }), "a save made as the fight ended, or later: the battle stays listed", "");
+			Check(Stats::Undone(fought, { 114.0f, 7 }), "a save from before the fight ended: the battle never happened", "");
+			Check(Stats::Undone(fought, { 200.0f, 8 }), "another character's game: not their battle", "");
+		}
 		if (std::getenv("BSM_STATS_JSON")) {
 			nlohmann::json all{ { "labels", Stats::Labels() }, { "battles", nlohmann::json::array({ j, c }) } };
 			all["battles"][1]["id"] = 2;

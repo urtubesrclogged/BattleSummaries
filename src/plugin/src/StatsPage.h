@@ -16,12 +16,13 @@ namespace BSM::StatsPage
 
 	// A battle just closed (main thread, the tracker's lock held): its stats, kept for the page. The same battle closing
 	// again (a clash more) replaces what was kept.
-	void Record(int a_battleId, nlohmann::json a_stats);
+	// a_endedGameHours: the game hours passed when its fighting stopped.
+	void Record(int a_battleId, float a_endedGameHours, nlohmann::json a_stats);
 	[[nodiscard]] bool HasBattles();
 
 	void Open();    // any thread
 	void Toggle();  // any thread
 
-	// After a game is loaded: offer the mod event as a VRIK gesture action (when VRIK is installed).
+	// After a game is loaded or begun: forget the battles that never happened in it, and offer the mod event as a VRIK gesture action (when VRIK is installed).
 	void OnGameLoaded();
 }

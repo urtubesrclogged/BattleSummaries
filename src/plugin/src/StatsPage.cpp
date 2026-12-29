@@ -28,7 +28,34 @@ namespace BSM::StatsPage
 		std::atomic<bool>        g_open{ false };
 
 		std::mutex                                g_lock;  // the battles kept
-		std::deque<std::pair<int, nlohmann::json>> g_battles;  // newest first
+		struct Kept
+		{
+			int            id;
+			Stats::Moment  fought;
+			nlohmann::json stats;
+		};
+		std::deque<Kept> g_battles;  // newest first
+
+		std::uint32_t Character()
+		{
+			const auto* saves = RE::BGSSaveLoadManager::GetSingleton();
+			return saves ? saves->currentCharacterID : 0;
+		}
+
+		// The game just loaded may be from before some of the battles kept, or another character's.
+		void ForgetUndone()
+		{
+			auto* cal = RE::Calendar::GetSingleton();
+			if (!cal) return;
+			const Stats::Moment now{ cal->GetHoursPassed(), Character() };
+			std::size_t gone = 0, left = 0;
+			{
+				std::scoped_lock l{ g_lock };
+				gone = std::erase_if(g_battles, [&](const Kept& b) { return Stats::Undone(b.fought, now); });
+				left = g_battles.size();
+			}
+			if (gone) SKSE::log::info("Stats page: {} battles never happened in the game loaded; forgotten ({} left)", gone, left);
+		}
 
 		std::filesystem::path PagePath()
 		{
@@ -52,7 +79,7 @@ namespace BSM::StatsPage
 			{
 				std::scoped_lock l{ g_lock };
 				auto& list = data["battles"] = nlohmann::json::array();
-				for (const auto& [id, b] : g_battles) list.push_back(b);
+				for (const auto& b : g_battles) list.push_back(b.stats);
 			}
 			const auto script = "bsData(" + data.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) + ")";
 			g_ml->InvokeJS(g_view.load(), script.c_str());
@@ -351,13 +378,13 @@ namespace BSM::StatsPage
 
 	bool Available() { return g_available.load(); }
 
-	void Record(int a_battleId, nlohmann::json a_stats)
+	void Record(int a_battleId, float a_endedGameHours, nlohmann::json a_stats)
 	{
 		if (!Available()) return;
 		{
 			std::scoped_lock l{ g_lock };
-			std::erase_if(g_battles, [&](const auto& b) { return b.first == a_battleId; });
-			g_battles.emplace_front(a_battleId, std::move(a_stats));
+			std::erase_if(g_battles, [&](const auto& b) { return b.id == a_battleId; });
+			g_battles.push_front({ a_battleId, { a_endedGameHours, Character() }, std::move(a_stats) });
 			while (g_battles.size() > kKept) g_battles.pop_back();
 		}
 		if (g_open && g_ready) Send();  // open while a battle closed: show it
@@ -386,6 +413,8 @@ namespace BSM::StatsPage
 	void OnGameLoaded()
 	{
 		if (!Available()) return;
+		ForgetUndone();
+		if (g_open && g_ready) Send();
 		auto* dh = RE::TESDataHandler::GetSingleton();
 		if (!dh || !dh->LookupModByName("vrik.esp")) return;
 		auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
