@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0
+
+**Improvements**
+- Delete battle: remove a battle from the Battle Stats page, and NPCs stop getting its summary (thanks to BlackAures for the idea). They may still remember what they saw or already talked about.
+- Battles are remembered by how strong the enemies were, not how many. This will make memorable battles more likely to be remembered rather than a group of low-level enemies.
+
+**Bug Fixes**
+- Loading an older save no longer keeps battles that haven't happened yet.
+- NPCs no longer talk about a finished fight as if it's still going (needs a recent SkyrimNet).
+- A fire still burning on a dead enemy no longer steals the kill.
+
 ## 1.7.2
 
 **Compatibility**

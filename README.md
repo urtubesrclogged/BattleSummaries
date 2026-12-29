@@ -55,8 +55,8 @@ Two things reach SkyrimNet:
    battle is underway and for six game hours after it. Bystanders who stood close enough get a shorter witness
    account. Edit that file to change the framing or the closing rule.
 2. **The memory** - one persistent event per battle worth remembering (someone on the player's side fell, went down
-   or nearly died; or three or more enemies; or half a minute of fighting), so the battle stays in event history and
-   memories after the summary has expired.
+   or nearly died; or the enemies' health together was at least twice yours; or half a minute of fighting), so the battle
+   stays in event history and memories after the summary has expired.
 
 No extra LLM calls are made: the summary is built from what the game recorded.
 
@@ -90,6 +90,12 @@ each one ended, and what each of your party was told. Open it with:
 - in VR, a VRIK gesture: VRIK's gesture settings list "Battle Summaries: battle stats";
 - a follower, when you ask them how the last fight went;
 - Magelight UI's own list of mod pages (1.11.0 or later): its key, PageUp by default, with no page open.
+
+**Delete battle** removes the chosen battle from the page and stops its summary and its remembered event from being given to
+NPCs. It doesn't touch what SkyrimNet recorded by itself: deaths, what was said, and memories already formed from them.
+Battles remembered before 1.8.0 can't be removed from SkyrimNet this way.
+
+Loading a save drops the battles that had not happened yet at that point, and those of another character.
 
 Without Magelight UI none of this is there, and Battle Summaries works exactly as before.
 
