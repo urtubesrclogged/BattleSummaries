@@ -27,6 +27,7 @@ namespace
 			BSM::Settings::Load();
 			BSM::Tracker::Install();
 			BSM::StatsPage::Init();
+			BSM::SkyrimNet::Install();
 			break;
 		case SKSE::MessagingInterface::kPreLoadGame:
 			BSM::Tracker::Reset();

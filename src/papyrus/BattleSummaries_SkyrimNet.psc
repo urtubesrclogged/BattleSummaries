@@ -8,8 +8,10 @@ EndFunction
 
 ; After every game load.
 Function Register() Global
-	Int r = SkyrimNetApi.RegisterDecorator("battle_summary", "BattleSummaries_SkyrimNet", "GetSummary")
-	BattleSummaries_Native.ReportRegistered(r)   ; into BattleSummaries.log: 0 = registered
+	If !BattleSummaries_Native.SummaryIsDirect()   ; a SkyrimNet too old to ask the DLL
+		Int r = SkyrimNetApi.RegisterDecorator("battle_summary", "BattleSummaries_SkyrimNet", "GetSummary")
+		BattleSummaries_Native.ReportRegistered(r)   ; into BattleSummaries.log: 0 = registered
+	EndIf
 	RegisterEventType()
 	ReadSettings()
 	; the battle stats page, only when Magelight UI is installed: a follower can open it when asked how the fight went

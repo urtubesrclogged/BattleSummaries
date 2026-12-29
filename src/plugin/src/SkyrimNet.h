@@ -9,8 +9,14 @@ namespace BSM::SkyrimNet
 	// BattleSummaries_Native.ApplySetting)
 	void ReadSettings();
 
+	// kDataLoaded: gives SkyrimNet the battle_summary decorator straight from this DLL, where its plugin API can take it
+	// (version 17 or later). Its answers are then always asked for anew; those of a script are cached, and can be minutes
+	// old. With an older one the script registers it instead (Register).
+	void               Install();
+	[[nodiscard]] bool Direct();  // Install did it
+
 	[[nodiscard]] bool Available();                          // SkyrimNet.dll is loaded
-	void               Register();                           // registers the battle_summary decorator; after every game load
+	void               Register();                           // registers what the script side registers; after every game load
 	// one persistent event: a battle worth remembering, with its permanent number (Events.h)
 	void Remember(std::int64_t a_number, const std::string& a_text);
 

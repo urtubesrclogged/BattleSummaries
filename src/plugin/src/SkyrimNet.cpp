@@ -1,6 +1,7 @@
 #include "SkyrimNet.h"
 
 #include "Events.h"
+#include "Tracker.h"
 
 #include <Windows.h>
 #include <fstream>
@@ -11,6 +12,7 @@ namespace BSM::SkyrimNet
 	{
 		constexpr auto kScript = "BattleSummaries_SkyrimNet";
 
+		std::atomic<bool> g_direct{ false };     // the decorator is this DLL's own, not the script's
 		std::atomic<bool> g_eventType{ false };  // SkyrimNet took our event type
 
 		std::mutex                g_deletedLock;
@@ -47,6 +49,36 @@ namespace BSM::SkyrimNet
 
 	bool Available() { return ::GetModuleHandleW(L"SkyrimNet.dll") != nullptr; }
 
+	bool Direct() { return g_direct; }
+
+	void Install()
+	{
+		// from SkyrimNet's PublicAPI.h; a decorator's result with a '{' in it is parsed as JSON
+		using GetVersion = int (*)();
+		using RegisterDecorator = bool (*)(const char*, const char*, std::function<std::string(RE::Actor*)>);
+		using SetVolatile = bool (*)(const char*);
+		constexpr int  kNeeds = 17;
+		constexpr auto kName = "battle_summary";
+
+		const auto dll = ::GetModuleHandleW(L"SkyrimNet.dll");
+		if (!dll) return;
+		const auto version = reinterpret_cast<GetVersion>(::GetProcAddress(dll, "PublicGetVersion"));
+		const auto add = reinterpret_cast<RegisterDecorator>(::GetProcAddress(dll, "PublicRegisterDecorator"));
+		const auto live = reinterpret_cast<SetVolatile>(::GetProcAddress(dll, "PublicSetDecoratorVolatile"));
+		const int  has = version ? version() : 0;
+		if (has < kNeeds || !add || !live) {
+			SKSE::log::info("SkyrimNet: its plugin API is version {} ({} needed to ask this DLL directly); the script gives the summaries", has, kNeeds);
+			return;
+		}
+		if (!add(kName, "What this actor knows of the battle underway or just fought (Battle Summaries)", [](RE::Actor* a_actor) { return Tracker::SummaryJson(a_actor); })) {
+			SKSE::log::error("SkyrimNet: REFUSED the battle_summary decorator from this DLL; the script gives the summaries");
+			return;
+		}
+		g_direct = true;
+		if (live(kName)) SKSE::log::info("SkyrimNet: the battle_summary decorator is registered, asked directly and never cached (plugin API {})", has);
+		else SKSE::log::error("SkyrimNet: the battle_summary decorator is registered, but SkyrimNet would not leave it out of its cache");
+	}
+
 	void Register()
 	{
 		if (!Available()) {
@@ -56,7 +88,7 @@ namespace BSM::SkyrimNet
 		Call("Register", RE::MakeFunctionArguments());
 		// the answer comes back through BattleSummaries_Native.ReportRegistered; no answer at all means
 		// BattleSummaries_SkyrimNet.pex did not load
-		SKSE::log::info("SkyrimNet: asking for the battle_summary decorator to be registered");
+		SKSE::log::info("SkyrimNet: registering with it through its script API");
 	}
 
 	void ReadSettings()
