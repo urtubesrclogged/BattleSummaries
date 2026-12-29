@@ -183,6 +183,8 @@ namespace BSM
 
 		ActorId lastAttacker{ 0 };
 		double  lastAttackedAt{ -1.0 };
+		// A blow has taken the last of their health, and nothing has raised it since: lastAttacker is who dealt it.
+		bool felled{ false };
 
 		[[nodiscard]] bool WasCritical() const { return criticalAt >= 0.0; }
 	};

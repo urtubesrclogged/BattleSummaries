@@ -99,6 +99,7 @@ namespace BSM
 		const bool low = p->isDown || p->healthPct < std::max(nearDeathPct, 0.2f);
 		if (p->WasCritical() && !p->dead && low && a_healthPct >= 0.5f && (p->lastHealAt < 0.0 || a_now - p->lastHealAt > 1.5)) p->roseAt = a_now;
 		p->healthPct = a_healthPct;
+		if (a_healthPct > 0.0f) p->felled = false;
 		p->minHealthPct = std::min(p->minHealthPct, a_healthPct);
 		// Near death counts when this battle put them there: someone who walked in already at death's door and was
 		// not hurt further was not "brought to the edge" by anything that happened here.
@@ -139,13 +140,18 @@ namespace BSM
 			if (t->blows.size() > 1024) t->blows.erase(t->blows.begin(), t->blows.begin() + 256);
 		}
 		if (a_attacker != 0 && a_attacker != a_target) {
-			t->lastAttacker = a_attacker;
-			t->lastAttackedAt = a_now;
+			// Whatever lands on one already felled did not kill them (a fireball burning on for seconds, tick by tick, took
+			// the kills of those who cut its targets down). One down in bleedout can still be finished by another.
+			if (!t->felled || t->isDown || t->lastAttacker == 0) {
+				t->lastAttacker = a_attacker;
+				t->lastAttackedAt = a_now;
+			}
 			if (auto* a = Find(a_attacker)) {
 				a->damageDealt += a_amount;
 				MarkFought(*t, *a);
 			}
 		}
+		if (a_healthPctAfter == 0.0f) t->felled = true;
 		Sample(a_target, a_healthPctAfter, a_now);
 	}
 
@@ -414,7 +420,7 @@ namespace BSM
 		// or its time ran out (seen in play: an atronach struck once, to 68%, vanished the moment its conjurer died, and
 		// was credited to the one who had struck it). Nobody gets that one.
 		if (v->info.summon && a_killer == 0 && v->healthPct > 0.01f) a_killer = 0;
-		else if (v->lastAttacker != 0 && a_now - v->lastAttackedAt <= kFinalBlow) a_killer = v->lastAttacker;
+		else if (v->lastAttacker != 0 && ((v->felled && !v->isDown) || a_now - v->lastAttackedAt <= kFinalBlow)) a_killer = v->lastAttacker;
 		else if (a_killer == 0 || a_killer == a_victim) a_killer = RecentAttacker(*v, a_now);
 		else if (!v->damageFrom.contains(a_killer)) {
 			// ...and not even then when the one it names never struck the victim while others did: that is how a follower

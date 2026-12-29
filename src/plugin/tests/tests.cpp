@@ -1484,6 +1484,49 @@ namespace
 			Check(gone.size() == Events::kMost && gone.back() == 1798561099 && Events::Formats(gone).size() < 60000, "a long list drops its oldest and still fits a Papyrus string", std::to_string(Events::Formats(gone).size()));
 		}
 		{
+			// Seen in play: Umbelmion's fireball still burned on two trolls others had just cut down, and he was given both.
+			const auto fight = [](auto a_blows) {
+				Battle f;
+				f.id = 1, f.startedAt = 0, f.endedAt = 20;
+				f.Join({ kHero, "Kaira", Side::kPlayer, true, 0, 178.0f });
+				f.Join({ kLydia, "Lydia", Side::kPlayer, false, 0, 200.0f });
+				f.Join({ kGuard, "Umbelmion", Side::kOther, false, 0, 150.0f });
+				f.Join({ kBandit1, "Troll", Side::kEnemy, false, 0, 280.0f });
+				f.Damage(kBandit1, kGuard, 40, 0.5f, 1);
+				a_blows(f);
+				return f.Find(kBandit1)->killer;
+			};
+			Check(fight([](Battle& f) {
+				f.Damage(kBandit1, kLydia, 140, 0.0f, 2);
+				f.Damage(kBandit1, kGuard, 0.2f, 0.0f, 2.1);
+				f.Death(kBandit1, kHero, 2.2);
+			}) == kLydia, "a burn on one already felled does not take the kill", "");
+			Check(fight([](Battle& f) {
+				f.Damage(kBandit1, kLydia, 140, 0.0f, 2);
+				f.Damage(kBandit1, kGuard, 0.2f, 0.0f, 4);
+				f.Damage(kBandit1, kHero, 0.2f, 0.0f, 5.5);
+				f.Death(kBandit1, kHero, 6);
+			}) == kLydia, "nor when the death is reported late", "");
+			Check(fight([](Battle& f) {
+				f.Damage(kBandit1, kLydia, 139, 0.01f, 2);
+				f.Damage(kBandit1, kGuard, 3, 0.0f, 2.1);
+				f.Death(kBandit1, kHero, 2.2);
+			}) == kGuard, "a burn that takes the last of their health does", "");
+			Check(fight([](Battle& f) {
+				f.Damage(kBandit1, kLydia, 140, 0.0f, 2);
+				f.Heal(kBandit1, kBandit1, 100, "", 3);
+				f.Sample(kBandit1, 0.4f, 3);
+				f.Damage(kBandit1, kHero, 100, 0.0f, 5);
+				f.Death(kBandit1, kHero, 5.1);
+			}) == kHero, "one brought back up is felled anew", "");
+			Check(fight([](Battle& f) {
+				f.Damage(kBandit1, kLydia, 140, 0.0f, 2);
+				f.Down(kBandit1, 2.1);
+				f.Damage(kBandit1, kHero, 10, 0.0f, 4);
+				f.Death(kBandit1, kHero, 4.1);
+			}) == kHero, "one down in bleedout belongs to whoever finishes them", "");
+		}
+		{
 			// the healths are the game's own, seen in play: a wolf 64, a troll 293, the player 178
 			const auto fight = [](int a_count, float a_health) {
 				Battle f;
