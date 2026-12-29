@@ -1246,7 +1246,19 @@ namespace BSM
 		return s;
 	}
 
-	bool Significant(const Battle& a_b, int a_minEnemies, double a_minSeconds)
+	float EnemyStrength(const Battle& a_b)
+	{
+		float enemies = 0.0f, own = 0.0f;
+		for (const auto* p : OnSide(a_b, Side::kEnemy)) enemies += p->info.maxHealth;
+		for (const auto& p : a_b.participants) {
+			if (p.info.isPlayer) return enemies / std::max(1.0f, p.info.maxHealth);
+		}
+		// a fight the player had no part in: against the sturdiest of the party
+		for (const auto* p : OnSide(a_b, Side::kPlayer)) own = std::max(own, p->info.maxHealth);
+		return enemies / std::max(1.0f, own);
+	}
+
+	bool Significant(const Battle& a_b, float a_minStrength, double a_minSeconds)
 	{
 		for (const auto& p : a_b.participants) {
 			if (!a_b.omitBystanders && p.dead && a_b.Innocent(p)) return true;  // someone was killed without fighting
@@ -1256,7 +1268,7 @@ namespace BSM
 			if (p->dead || p->WasCritical()) return true;
 			if (std::ranges::any_of(p->injuries, [](const InjuryNote& i) { return !i.carried; })) return true;
 		}
-		if (a_b.Count(Side::kEnemy) >= a_minEnemies) return true;
+		if (EnemyStrength(a_b) >= a_minStrength) return true;
 		return !a_b.Ongoing() && a_b.endedAt - a_b.startedAt >= a_minSeconds;
 	}
 }

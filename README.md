@@ -120,7 +120,7 @@ Everything is also in `SKSE/Plugins/BattleSummaries.ini`, read at game start:
 | `iMaxCompanionLines` | 6 | Most companions listed one by one |
 | `iMaxEffectsPerList` | 6 | Most magic effects listed per fighter |
 | `[Memory] bRememberBattles` | true | Register a remembered SkyrimNet event per battle worth remembering |
-| `iMinEnemies` / `fMinSeconds` | 3 / 30 | What makes a battle worth remembering when nobody was in danger |
+| `fMinEnemyStrength` / `fMinSeconds` | 2.0 / 30 | What makes a battle worth remembering when nobody was in danger: the enemies' health together, in times your own, or its length in seconds |
 | `[OtherMods] bInjuries` | true | Tell injuries from injury mods |
 | `sInjuryKeywords` | Blade and Blunt's, Wildcat's | Effects carrying one of these keywords (editor ids) are injuries |
 | `sInjurySources` | Follower Death and Injury Chance's | Injuries marked by what carries them (Plugin.esp\|0xFormID; `=minor` or `=lasting`) |

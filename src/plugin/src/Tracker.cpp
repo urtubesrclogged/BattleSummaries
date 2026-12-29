@@ -1115,7 +1115,7 @@ namespace BSM::Tracker
 						b.cutShort ? "was moved away mid-fight" : "left the place before it was final");
 					continue;
 				}
-				if (Significant(b, cfg.minEnemies, cfg.minSeconds)) out.emplace_back(extra.number, BuildMemory(b, Opts()));
+				if (Significant(b, cfg.minStrength, cfg.minSeconds)) out.emplace_back(extra.number, BuildMemory(b, Opts()));
 			}
 			return out;
 		}

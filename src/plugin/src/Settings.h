@@ -25,7 +25,7 @@ namespace BSM::Settings
 		std::string statsHotkey;      // opens the battle stats page (Magelight UI only): "F7", "Shift+K"; empty = none
 
 		bool  rememberEvent{ true };    // register one persistent SkyrimNet event per significant battle
-		int   minEnemies{ 3 };
+		float minStrength{ 2.0f };
 		float minSeconds{ 30.0f };
 
 		// what other mods add

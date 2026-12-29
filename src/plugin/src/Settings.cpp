@@ -208,7 +208,7 @@ namespace BSM::Settings
 			d.maxEffects = static_cast<int>(ini.GetLongValue("Summary", "iMaxEffectsPerList", d.maxEffects));
 
 			d.rememberEvent = ini.GetBoolValue("Memory", "bRememberBattles", d.rememberEvent);
-			d.minEnemies = static_cast<int>(ini.GetLongValue("Memory", "iMinEnemies", d.minEnemies));
+			d.minStrength = static_cast<float>(ini.GetDoubleValue("Memory", "fMinEnemyStrength", d.minStrength));
 			d.minSeconds = static_cast<float>(ini.GetDoubleValue("Memory", "fMinSeconds", d.minSeconds));
 
 			d.injuries = ini.GetBoolValue("OtherMods", "bInjuries", d.injuries);

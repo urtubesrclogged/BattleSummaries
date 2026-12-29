@@ -1483,6 +1483,27 @@ namespace
 			for (std::int64_t n = 0; n < 1100; ++n) Events::Add(gone, 1798560000 + n);
 			Check(gone.size() == Events::kMost && gone.back() == 1798561099 && Events::Formats(gone).size() < 60000, "a long list drops its oldest and still fits a Papyrus string", std::to_string(Events::Formats(gone).size()));
 		}
+		{
+			// the healths are the game's own, seen in play: a wolf 64, a troll 293, the player 178
+			const auto fight = [](int a_count, float a_health) {
+				Battle f;
+				f.id = 1, f.startedAt = 0, f.endedAt = 10;
+				f.Join({ kHero, "Kaira", Side::kPlayer, true, 0, 178.0f });
+				for (int i = 0; i < a_count; ++i) {
+					const ActorId id = 0xFF100000 + i;
+					f.Join({ id, "Foe", Side::kEnemy, false, 0, a_health });
+					f.Damage(id, kHero, a_health, 0.0f, 5);
+					f.Death(id, kHero, 5);
+				}
+				return f;
+			};
+			Check(!Significant(fight(3, 64.0f), 2.0f, 30.0), "three wolves are no battle to remember", std::to_string(EnemyStrength(fight(3, 64.0f))));
+			Check(Significant(fight(2, 293.0f), 2.0f, 30.0), "two trolls are", std::to_string(EnemyStrength(fight(2, 293.0f))));
+			Check(Significant(fight(1, 900.0f), 2.0f, 30.0), "one strong enemy is, however quickly killed", std::to_string(EnemyStrength(fight(1, 900.0f))));
+			auto lone = fight(3, 64.0f);
+			lone.endedAt = 31;
+			Check(Significant(lone, 2.0f, 30.0), "a long fight still is", "");
+		}
 		if (std::getenv("BSM_STATS_JSON")) {
 			nlohmann::json all{ { "labels", Stats::Labels() }, { "battles", nlohmann::json::array({ j, c }) } };
 			all["battles"][1]["id"] = 2;

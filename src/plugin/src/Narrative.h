@@ -53,5 +53,7 @@ namespace BSM
 	[[nodiscard]] std::string SummaryText(const Summary& a_summary);
 
 	// Worth remembering as an event of its own: more than a passing scuffle.
-	[[nodiscard]] bool Significant(const Battle& a_battle, int a_minEnemies, double a_minSeconds);
+	[[nodiscard]] bool Significant(const Battle& a_battle, float a_minStrength, double a_minSeconds);
+	// The enemies' health together, in times the player's: a pack of wolves about 1, two trolls 3.
+	[[nodiscard]] float EnemyStrength(const Battle& a_battle);
 }
