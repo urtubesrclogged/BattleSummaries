@@ -85,6 +85,7 @@ namespace BSM::Tracker
 		struct Extra  // what the tracker knows about a battle beyond the model
 		{
 			std::set<ActorId> witnesses;
+			std::int64_t      number{ 0 };  // its permanent number: battle ids start again with each session
 			bool              remembered{ false };
 			bool              cutShort{ false };  // ended by a move: a fight where the player is now is another battle
 			const void*       space{ nullptr };   // the world or interior it was fought in
@@ -666,6 +667,14 @@ namespace BSM::Tracker
 			}
 		}
 
+		// A number no battle has had before, in any session: the seconds since 1970, and always one up from the last.
+		std::int64_t NewNumber()
+		{
+			static std::int64_t last = 0;
+			last = std::max(last + 1, std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+			return last;
+		}
+
 		// The battle as the stats page shows it (Magelight UI only): figures, and what each of the party, each ally (and one who only
 		// watched) was told.
 		void RecordStats(const Battle& a_b, const Extra& a_extra)
@@ -690,7 +699,7 @@ namespace BSM::Tracker
 			// not endedGameHours: that is after the wind-down, and a save made in between has the fight behind it
 			float hours = a_b.endedGameHours, clock = 0.0f;
 			GameClockAt(a_b.endedAt, hours, clock);
-			StatsPage::Record(a_b.id, hours, Stats::Of(a_b, day, listeners, Opts()));
+			StatsPage::Record(a_b.id, a_extra.number, hours, Stats::Of(a_b, day, listeners, Opts()));
 		}
 
 		void End(double a_foughtUntil)
@@ -720,6 +729,7 @@ namespace BSM::Tracker
 			for (auto& p : b.participants) p.isDown = false;
 
 			auto& extra = g_extra[b.id];
+			if (!extra.number) extra.number = NewNumber();  // a battle that flares up again keeps the one it has
 			extra.closedAt = Now();
 			extra.cutShort = b.cutShort;
 			extra.space = g_siteSpace;
@@ -1088,9 +1098,9 @@ namespace BSM::Tracker
 		// everyone near them then has it in their history as if they had been there; so it is posted only while the player
 		// is still in the world or interior it was fought in. Gone through a door, or moved away mid-fight (cut short): not
 		// posted. Its fighters still get the summary.
-		std::vector<std::string> DueMemories(double a_now)
+		std::vector<std::pair<std::int64_t, std::string>> DueMemories(double a_now)
 		{
-			std::vector<std::string> out;
+			std::vector<std::pair<std::int64_t, std::string>> out;
 			const auto&              cfg = Settings::Get();
 			auto*                    pc = RE::PlayerCharacter::GetSingleton();
 			for (auto& b : g_history) {
@@ -1105,7 +1115,7 @@ namespace BSM::Tracker
 						b.cutShort ? "was moved away mid-fight" : "left the place before it was final");
 					continue;
 				}
-				if (Significant(b, cfg.minEnemies, cfg.minSeconds)) out.push_back(BuildMemory(b, Opts()));
+				if (Significant(b, cfg.minEnemies, cfg.minSeconds)) out.emplace_back(extra.number, BuildMemory(b, Opts()));
 			}
 			return out;
 		}
@@ -1132,7 +1142,7 @@ namespace BSM::Tracker
 			bool battle = false;
 
 			const double now = Now();
-			std::vector<std::string> memories;
+			std::vector<std::pair<std::int64_t, std::string>> memories;
 			{
 				std::scoped_lock l{ g_lock };
 				const double dt = std::clamp(now - g_lastTick, 0.0, 1.0);
@@ -1257,7 +1267,7 @@ namespace BSM::Tracker
 				SkyrimNet::ReadSettings();
 				Settings::LoadText();  // the player's own wording, when their file has changed
 			}
-			for (const auto& m : memories) SkyrimNet::Remember(m);  // outside the lock: this goes through Papyrus
+			for (const auto& [number, text] : memories) SkyrimNet::Remember(number, text);  // outside the lock: this goes through Papyrus
 			return battle;
 		}
 
@@ -1603,6 +1613,20 @@ namespace BSM::Tracker
 		if (g_current) End(Now());
 	}
 
+	void Forget(int a_battleId)
+	{
+		std::scoped_lock l{ g_lock };
+		if (g_current && g_current->id == a_battleId) {  // it had flared up again: what is still to come is another battle
+			g_stale = true;
+			g_current.reset();
+			g_battleOn = false;
+			g_quiet = 0.0;
+		}
+		std::erase_if(g_history, [&](const Battle& b) { return b.id == a_battleId; });
+		g_extra.erase(a_battleId);
+		g_lastMemory.clear();
+	}
+
 	std::string FakeRescue(RE::Actor* a_victim)
 	{
 		auto* pc = RE::PlayerCharacter::GetSingleton();
@@ -1641,6 +1665,7 @@ namespace BSM::Tracker
 		if (float hours = 0.0f; !GameClockAt(b.endedAt, hours, b.endedClock)) b.startedClock = -1.0f;
 
 		auto& extra = g_extra[b.id];
+		extra.number = NewNumber();
 		extra.remembered = true;  // a test record is never written into SkyrimNet's memory
 		g_lastMemory = BuildMemory(b, {});
 		RecordStats(b, extra);

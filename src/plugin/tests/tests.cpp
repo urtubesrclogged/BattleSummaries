@@ -3,6 +3,7 @@
 
 #define _CRT_SECURE_NO_WARNINGS
 #include "../src/Core.h"
+#include "../src/Events.h"
 #include "../src/Narrative.h"
 #include "../src/Stats.h"
 #include "../src/Text.h"
@@ -1467,6 +1468,20 @@ namespace
 			Check(!Stats::Undone(fought, { 114.25f, 7 }) && !Stats::Undone(fought, { 200.0f, 7 }), "a save made as the fight ended, or later: the battle stays listed", "");
 			Check(Stats::Undone(fought, { 114.0f, 7 }), "a save from before the fight ended: the battle never happened", "");
 			Check(Stats::Undone(fought, { 200.0f, 8 }), "another character's game: not their battle", "");
+		}
+		{
+			std::vector<std::int64_t> gone;
+			Check(!Has(Events::Formats(gone), "{%"), "nothing deleted: every battle told", Events::Formats(gone));
+			Events::Add(gone, 1798550001), Events::Add(gone, 1798550002), Events::Add(gone, 1798550001);
+			const auto f = nlohmann::json::parse(Events::Formats(gone));
+			Check(f["verbose"] == "{% if battle in [1798550001,1798550002] %}{% else %}*{{line}}*{% endif %}", "deleted battles are left out, each listed once", f.dump());
+			std::vector<std::int64_t> back;
+			Check(Events::Read(Events::Write(gone), back) && back == gone, "the list survives its file", Events::Write(back));
+			Check(!Events::Read("{\"a\":1}", back) && !Events::Read("", back) && back == gone, "a broken file is refused, and changes nothing", "");
+			const auto d = nlohmann::json::parse(Events::Data(1798550001, "A \"battle\" was fought"));
+			Check(d["battle"] == 1798550001 && d["line"] == "A \"battle\" was fought", "the event carries its number and its text", d.dump());
+			for (std::int64_t n = 0; n < 1100; ++n) Events::Add(gone, 1798560000 + n);
+			Check(gone.size() == Events::kMost && gone.back() == 1798561099 && Events::Formats(gone).size() < 60000, "a long list drops its oldest and still fits a Papyrus string", std::to_string(Events::Formats(gone).size()));
 		}
 		if (std::getenv("BSM_STATS_JSON")) {
 			nlohmann::json all{ { "labels", Stats::Labels() }, { "battles", nlohmann::json::array({ j, c }) } };

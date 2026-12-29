@@ -10,6 +10,7 @@ EndFunction
 Function Register() Global
 	Int r = SkyrimNetApi.RegisterDecorator("battle_summary", "BattleSummaries_SkyrimNet", "GetSummary")
 	BattleSummaries_Native.ReportRegistered(r)   ; into BattleSummaries.log: 0 = registered
+	RegisterEventType()
 	ReadSettings()
 	; the battle stats page, only when Magelight UI is installed: a follower can open it when asked how the fight went
 	If BattleSummaries_Native.StatsAvailable()
@@ -51,6 +52,23 @@ Function ReadSettings() Global
 		BattleSummaries_Native.ApplySetting(paths[i], SkyrimNetApi.GetConfigString(c, paths[i], ""))
 		i += 1
 	EndWhile
+EndFunction
+
+; The type our remembered battles are stored as. Registered after every load, and again when the player deletes a battle:
+; its format leaves the deleted ones out of SkyrimNet's prompts.
+Function RegisterEventType() Global
+	Int r = SkyrimNetApi.RegisterEventSchema("battle_summary", "Battle", "A battle that was fought, told in a paragraph (Battle Summaries)", "[{\"name\":\"line\",\"type\":0,\"required\":true,\"description\":\"The battle in a paragraph\"},{\"name\":\"battle\",\"type\":1,\"required\":true,\"description\":\"The battle's number\"}]", BattleSummaries_Native.GetEventFormats(), false, 120000, true, false)   ; the rest as SkyrimNet has it for a plain persistent event
+	BattleSummaries_Native.ReportEventType(r)   ; 0 = registered
+EndFunction
+
+; A remembered battle as an event of our own type; as a plain one should SkyrimNet refuse it.
+Function RememberBattle(String asData, String asText) Global
+	Int r = SkyrimNetApi.RegisterEvent("battle_summary", asData, None, Game.GetPlayer())
+	If r == 0
+		BattleSummaries_Native.ReportRemembered(r)
+	Else
+		Remember(asText)
+	EndIf
 EndFunction
 
 ; One remembered event per battle worth remembering: the whole battle in a paragraph, known to those who were there.

@@ -16,8 +16,8 @@ namespace BSM::StatsPage
 
 	// A battle just closed (main thread, the tracker's lock held): its stats, kept for the page. The same battle closing
 	// again (a clash more) replaces what was kept.
-	// a_endedGameHours: the game hours passed when its fighting stopped.
-	void Record(int a_battleId, float a_endedGameHours, nlohmann::json a_stats);
+	// a_number: its permanent number (Events.h). a_endedGameHours: the game hours passed when its fighting stopped.
+	void Record(int a_battleId, std::int64_t a_number, float a_endedGameHours, nlohmann::json a_stats);
 	[[nodiscard]] bool HasBattles();
 
 	void Open();    // any thread

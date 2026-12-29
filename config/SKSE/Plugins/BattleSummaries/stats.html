@@ -125,6 +125,16 @@
 	/* footer */
 	footer { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
 	footer button { height: 36px; padding: 0 22px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 4px; font-size: 15px; cursor: pointer; }
+	footer .acts { display: flex; gap: 12px; }
+	footer button.danger, .ask button.danger { background: rgba(210,105,74,.08); color: var(--ember); border: 1px solid rgba(210,105,74,.5); }
+	.ask { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(6,8,10,.74); border-radius: 6px; }
+	.ask.on { display: flex; }
+	.ask .box { width: 520px; padding: 26px 30px; background: linear-gradient(180deg, #1c2129, #14181d); border: 1px solid var(--line2); border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+	.ask h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 24px; font-weight: 600; }
+	.ask .which { color: var(--frost); font-size: 15px; margin-bottom: 14px; }
+	.ask p { margin: 0 0 22px; color: var(--dim); font-size: 16px; line-height: 1.5; }
+	.ask .acts { display: flex; justify-content: flex-end; gap: 12px; }
+	.ask button { height: 44px; padding: 0 26px; font-size: 16px; font-family: var(--sans); border-radius: 4px; cursor: pointer; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); }
 	.tabs .pages, .told .pages { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 14px; }
 	.told #told { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
 	.told #told button.off { display: none; }
@@ -200,8 +210,16 @@
 
 		<footer>
 			<span id="l-footer"></span>
-			<button id="close"></button>
+			<div class="acts"><button class="danger" id="del"></button><button id="close"></button></div>
 		</footer>
+	</div>
+	<div class="ask" id="ask">
+		<div class="box">
+			<h2 id="l-delete_ask"></h2>
+			<div class="which" id="ask-which"></div>
+			<p id="l-delete_note"></p>
+			<div class="acts"><button id="ask-no"></button><button class="danger" id="ask-yes"></button></div>
+		</div>
 	</div>
 </div>
 
@@ -224,6 +242,10 @@ function bsData(d) {
 	BATTLES = d.battles || [];
 	for (const el of document.querySelectorAll("[id^='l-']")) el.innerHTML = T(el.id.slice(2));
 	$("close").innerHTML = T("close");
+	$("del").innerHTML = T("delete");
+	$("ask-no").innerHTML = T("delete_no");
+	$("ask-yes").innerHTML = T("delete_yes");
+	$("ask").classList.remove("on");
 	$("empty").innerHTML = T("empty");
 	if (!BATTLES.some(b => b.id === curId)) { curId = BATTLES.length ? BATTLES[0].id : null; bPage = pPage = ePage = sPage = sel = 0; }
 	render();
@@ -243,6 +265,7 @@ function render() {
 	document.querySelector("aside").style.visibility = empty ? "hidden" : "";
 	document.querySelector("header .title").style.visibility = empty ? "hidden" : "";
 	$("b-outcome").style.display = empty ? "none" : "";
+	$("del").style.display = empty || !window.bsDelete ? "none" : "";
 	if (empty) return;
 	const cur = BATTLES.findIndex(b => b.id === curId), b = BATTLES[cur];
 
@@ -400,9 +423,17 @@ function showTab(name) {
 }
 
 document.addEventListener("click", ev => {
-	const t = ev.target.closest("[data-id], [data-i], [data-tab], [data-n], [data-aud], button.pg, #close");
+	const t = ev.target.closest("[data-id], [data-i], [data-tab], [data-n], [data-aud], button.pg, #close, #del, #ask-no, #ask-yes");
 	if (!t || t.disabled) return;
 	if (t.id === "close") { if (window.bsClose) window.bsClose(""); return; }
+	if (t.id === "del") {
+		const b = BATTLES.find(x => x.id === curId);
+		$("ask-which").innerHTML = `${esc(b.place)} &middot; ${esc(b.when || b.length)}`;
+		$("ask").classList.add("on");
+		return;
+	}
+	if (t.id === "ask-no") { $("ask").classList.remove("on"); return; }
+	if (t.id === "ask-yes") { $("ask").classList.remove("on"); window.bsDelete(String(curId)); return; }   // the list comes back without it (bsData)
 	if (t.dataset.id !== undefined) { curId = +t.dataset.id; sel = pPage = ePage = sPage = nPage = 0; toldTo = null; }
 	else if (t.dataset.i !== undefined) sel = +t.dataset.i;
 	else if (t.dataset.tab) showTab(t.dataset.tab);

@@ -2,6 +2,7 @@
 
 #include "Perf.h"
 #include "Settings.h"
+#include "SkyrimNet.h"
 #include "StatsPage.h"
 #include "Tracker.h"
 
@@ -32,6 +33,8 @@ namespace BSM
 			if (a_result == 0) SKSE::log::info("SkyrimNet: the battle was accepted as a remembered event");
 			else SKSE::log::error("SkyrimNet: REFUSED the remembered event (result {})", a_result);
 		}
+		std::string GetEventFormats(Tag*) { return SkyrimNet::EventFormats(); }
+		void        ReportEventType(Tag*, std::int32_t a_result) { SkyrimNet::ReportEventType(a_result == 0); }
 		void ApplySetting(Tag*, std::string a_path, std::string a_value)
 		{
 			// on the main thread, which reads the settings
@@ -66,6 +69,8 @@ namespace BSM
 		REG(ReportRegistered);
 		REG(ReportRemembered);
 		REG(ApplySetting);
+		REG(GetEventFormats);
+		REG(ReportEventType);
 		REG(GetVersion);
 		REG(StatsAvailable);
 		REG(HasBattleStats);

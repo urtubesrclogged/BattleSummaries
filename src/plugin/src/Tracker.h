@@ -14,6 +14,7 @@ namespace BSM::Tracker
 	[[nodiscard]] std::string Status();
 	[[nodiscard]] std::string LastMemory();
 	void                      EndNow();
+	void                      Forget(int a_battleId);  // the player deleted it: nobody is told of it any more
 
 	// Test aid: an already-fought battle in which a_victim was struck down by a bandit chief and saved by the player.
 	// Lets the SkyrimNet side be checked without a fight.

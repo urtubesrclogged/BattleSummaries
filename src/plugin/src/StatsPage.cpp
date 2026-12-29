@@ -5,8 +5,10 @@
 #include "SkyrimNet.h"
 #include "Stats.h"
 #include "Text.h"
+#include "Tracker.h"
 
 #include <Windows.h>
+#include <charconv>
 #include <deque>
 
 namespace BSM::StatsPage
@@ -31,6 +33,7 @@ namespace BSM::StatsPage
 		struct Kept
 		{
 			int            id;
+			std::int64_t   number;
 			Stats::Moment  fought;
 			nlohmann::json stats;
 		};
@@ -103,6 +106,31 @@ namespace BSM::StatsPage
 		// the page's Close button (Magelight UI calls this inside its frame: only its own API from here)
 		void OnClose(ML::ViewId, const char*, void*) { Hide(); }
 
+		// The page's Delete, confirmed: the battle leaves the page, the summaries and SkyrimNet's prompts.
+		void Delete(int a_battleId)
+		{
+			std::int64_t number = 0;
+			{
+				std::scoped_lock l{ g_lock };
+				const auto it = std::ranges::find(g_battles, a_battleId, &Kept::id);
+				if (it == g_battles.end()) return;
+				number = it->number;
+				g_battles.erase(it);
+			}
+			Tracker::Forget(a_battleId);  // outside the lock: the tracker calls Record with its own held
+			SkyrimNet::Delete(number);
+			SKSE::log::info("Battle {} deleted by the player (number {})", a_battleId, number);
+			if (g_open && g_ready) Send();
+		}
+
+		void OnDelete(ML::ViewId, const char* a_id, void*)  // inside Magelight UI's frame, as OnClose
+		{
+			int id = 0;
+			const std::string_view s = a_id ? a_id : "";
+			if (std::from_chars(s.data(), s.data() + s.size(), id).ec != std::errc{}) return;
+			SKSE::GetTaskInterface()->AddTask([id] { Delete(id); });
+		}
+
 		void OnEvent(const ML::EventData* a_ev, void*)  // game thread
 		{
 			if (!a_ev) return;
@@ -165,6 +193,9 @@ namespace BSM::StatsPage
 			}
 			if (const auto r = g_ml->RegisterJSListenerEx(view, "bsClose", &OnClose, nullptr); r != ML::Result::Ok) {
 				SKSE::log::error("Stats page: Magelight UI refused its Close ({})", static_cast<int>(r));
+			}
+			if (const auto r = g_ml->RegisterJSListenerEx(view, "bsDelete", &OnDelete, nullptr); r != ML::Result::Ok) {
+				SKSE::log::error("Stats page: Magelight UI refused its Delete ({})", static_cast<int>(r));
 			}
 			g_view = view;
 			SKSE::log::info("Stats page: made on Magelight UI (view {}, {})", view, file);
@@ -378,13 +409,13 @@ namespace BSM::StatsPage
 
 	bool Available() { return g_available.load(); }
 
-	void Record(int a_battleId, float a_endedGameHours, nlohmann::json a_stats)
+	void Record(int a_battleId, std::int64_t a_number, float a_endedGameHours, nlohmann::json a_stats)
 	{
 		if (!Available()) return;
 		{
 			std::scoped_lock l{ g_lock };
 			std::erase_if(g_battles, [&](const auto& b) { return b.id == a_battleId; });
-			g_battles.push_front({ a_battleId, { a_endedGameHours, Character() }, std::move(a_stats) });
+			g_battles.push_front({ a_battleId, a_number, { a_endedGameHours, Character() }, std::move(a_stats) });
 			while (g_battles.size() > kKept) g_battles.pop_back();
 		}
 		if (g_open && g_ready) Send();  // open while a battle closed: show it

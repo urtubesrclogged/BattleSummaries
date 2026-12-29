@@ -13,6 +13,8 @@ Function ReportRegistered(Int aiResult) Global Native
 Function ReportRemembered(Int aiResult) Global Native
 
 ; A setting read from SkyrimNet's settings page, by its path there; an empty value leaves the ini's value standing.
+String Function GetEventFormats() Global Native   ; how SkyrimNet writes a remembered battle; the deleted ones are left out
+Function ReportEventType(Int aiResult) Global Native
 Function ApplySetting(String asPath, String asValue) Global Native
 
 ; ---- the battle stats page (only with Magelight UI installed) ----
